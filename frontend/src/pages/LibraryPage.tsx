@@ -5,6 +5,7 @@ import { PlusOutlined, SearchOutlined } from '@ant-design/icons';
 import { PageHeader } from '@/components/common/PageHeader';
 import { LibraryEntryDrawer } from '@/components/library/LibraryEntryDrawer';
 import { MaturityTag } from '@/components/library/MaturityTag';
+import { ThemeSwatches } from '@/components/library/ThemeSwatches';
 import { ImportDrawer } from '@/components/library/ImportDrawer';
 import { ImportPanel } from '@/components/library/ImportPanel';
 import { KIND_LABEL, MATURITY_CLASS, MATURITY_LABEL, formatShortDate } from '@/components/library/libraryFormat';
@@ -179,6 +180,7 @@ export function LibraryPage() {
 
   const themeColumns: ColumnsType<ThemeEntry> = [
     { title: 'Nome', dataIndex: 'id', width: 220, render: nameCell },
+    { title: 'Cores', key: 'colors', width: 104, render: (_, entry) => <ThemeSwatches tokens={entry.tokens} /> },
     { title: 'Descrição', dataIndex: 'name', ellipsis: true, render: descriptionCell },
     {
       title: 'Modo',

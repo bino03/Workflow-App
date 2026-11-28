@@ -19,6 +19,30 @@ export type StackEntry = LibraryEntryBase & {
   providesSkills: string[];
 };
 
+/** Valores do `tokens.md` de um design (ADR 0040): string CSS validada, ou `null` quando o design não a define. */
+export type ThemeTokens = {
+  prefix: string;
+  base: {
+    bg: string | null;
+    surface: string | null;
+    text: string | null;
+    text2: string | null;
+    divider: string | null;
+    accent: string | null;
+    accent2: string | null;
+  };
+  /** Passos 100…900, por ordem (9). */
+  neutral: (string | null)[];
+  /** Passos 100…900, por ordem (9). */
+  accent: (string | null)[];
+  semantic: { success: string | null; warning: string | null; error: string | null; info: string | null };
+  fonts: { heading: string | null; body: string | null; mono: string | null };
+  /** Folha do Google Fonts do `@import` do design — só `https://fonts.googleapis.com/…`. */
+  fontImport: string | null;
+  radius: { sm: string | null; md: string | null; lg: string | null };
+  shadow: { sm: string | null; md: string | null; lg: string | null };
+};
+
 export type ThemeEntry = LibraryEntryBase & {
   id: string;
   name: string;
@@ -27,6 +51,8 @@ export type ThemeEntry = LibraryEntryBase & {
   suits: string[];
   frontendStacks: string[];
   fonts: string[];
+  /** `null` sem `tokens.md` ou sem `--<prefixo>-color-bg` nele. */
+  tokens: ThemeTokens | null;
 };
 
 export type SkillEntry = LibraryEntryBase & {

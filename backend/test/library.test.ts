@@ -48,6 +48,11 @@ beforeAll(async () => {
   write('stacks/_TEMPLATE/STACK.md', '---\nkind: stack-doc\nid: "{{ID}}"\n---\n');
   write('stacks/spring-boot/skills/skill-backend-crud.md', '---\nkind: skill\nname: backend-crud\ncategory: backend\nstatus: adapted\ndescription: CRUD for {{PROJECT_NAME}}\n---\n');
   write('frontend/themes/industry/THEME.md', '---\nkind: theme\nid: industry\nname: Industry\nmode: light\ndensity: dense\nstatus: proven\nfonts: [Barlow]\n---\n');
+  write('frontend/themes/industry/tokens.md', '# Tokens\n\n```css\n:root { --ind-color-bg: #f2f2f3; --ind-color-accent: #5980a6; }\n```\n');
+  // A design without tokens.md and one whose tokens.md has no --<prefix>-color-bg: listed, tokens null (ADR 0040).
+  write('frontend/themes/plain/THEME.md', '---\nkind: theme\nid: plain\nname: Plain\nstatus: draft\n---\n');
+  write('frontend/themes/odd/THEME.md', '---\nkind: theme\nid: odd\nname: Odd\nstatus: adapted\n---\n');
+  write('frontend/themes/odd/tokens.md', 'no css here\n');
   write('frontend/themes/_TEMPLATE/THEME.md', '---\nkind: theme\n---\n');
   write('skills/process/skill-refine-idea.md', '---\nkind: skill\nname: refine-idea\ncategory: process\nstatus: prospective\napplies-when: always\ndescription: Turn an idea into a ToDo entry\n---\n');
   write('skills/process/README.md', '# not a skill\n');
@@ -81,12 +86,16 @@ describe('LibraryService', () => {
     expect(invalid.map((i) => i.message).join('\n')).toMatch(/nofront.*no frontmatter/);
   });
 
-  it('reads themes', async () => {
+  it('reads themes with their tokens; a missing or unreadable tokens.md never makes a design invalid', async () => {
     const { entries, invalid } = await service().themes();
     expect(invalid).toEqual([]);
-    expect(entries).toEqual([
+    expect(entries.map((t) => t.id)).toEqual(['industry', 'odd', 'plain']);
+    expect(entries[0]).toEqual(
       expect.objectContaining({ id: 'industry', mode: 'light', density: 'dense', maturity: 'proven', fonts: ['Barlow'] }),
-    ]);
+    );
+    expect(entries[0]?.tokens).toMatchObject({ prefix: 'ind', base: { bg: '#f2f2f3', accent: '#5980a6', text: null } });
+    expect(entries[1]?.tokens).toBeNull();
+    expect(entries[2]?.tokens).toBeNull();
   });
 
   it('reads process and stack skills; ignores agents and READMEs; keeps placeholders raw', async () => {

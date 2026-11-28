@@ -17,6 +17,7 @@ quando levar várias sessões).
 
 - [ ] `opus` "Continuar no Claude app" — **pôr na 7400 e verificar a sério, comigo**: reinicia o backend e mata os terminais (combinar o momento). Criação real → botão → a sessão no Claude app → pergunta com opções e permissão respondidas lá (e uma **recusa**, para ver o formato) → a página mostra-as no feed ("Manter aberto") ou só o aviso ("Esconder aqui").
 
+
 ---
 
 ## Manutenção

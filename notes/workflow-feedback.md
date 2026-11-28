@@ -27,6 +27,10 @@ projeto inventou (→ `/harvest-project` no Workflow).
 
 ## Abertas
 
+- **2026-11-28 — O `tokens.md` do design Industry não segue o `_TEMPLATE` dos designs** · `library/frontend/themes/industry/tokens.md` (Workflow) vs `_TEMPLATE/tokens.md` · tipo: errado
+  - O que aconteceu: ao ler os tokens para a pré-visualização dos designs (ADR 0040), o Industry tem `kind: frontend` (o molde diz `theme`), um só bloco css sem as secções numeradas, várias variáveis por linha, e não tem `color-text-2`, as semânticas `color-success|warning|error|info` nem `radius-*` como variáveis CSS (as semânticas e o raio só existem no espelho AntD em TS). O molde, por sua vez, não define variáveis `font-*` (só prosa).
+  - Como se resolveu: a app varre todos os blocos css por sufixos conhecidos e lê as semânticas e o raio em falta das chaves fixas do espelho AntD. No Workflow: migrar o Industry para o molde (secções, `text-2`, semânticas, `radius-*`) e acrescentar `--tk-font-heading|body|mono` ao `_TEMPLATE`.
+
 - **2026-11-21 — A lista negra de caracteres no texto livre não serve para notas de quem programa** · `docs/skills/frontend/skill-frontend-design-system.md` (regra 6 e "Forms": rejeitar sempre `< > \` { } $`) · tipo: errado
   - O que aconteceu: no campo "Nova tarefa" das tarefas por projeto (ADR 0037), a regra obrigava a recusar crases e chavetas, que aparecem em quase todas as tarefas de quem programa ("rever o `useFoo`"). O texto só se mostra como texto (o React escapa-o) e nunca chega a um shell, a HTML cru nem a SQL.
   - Como se resolveu: sem lista negra, só trim e 1-200 caracteres, iguais ao backend. A decisão ficou no work log. Na origem, a regra devia dizer porque existe (texto que vai para HTML cru, um shell, um nome de ficheiro, um URL) e dispensá-la quando o texto só se mostra por um framework que o escapa.

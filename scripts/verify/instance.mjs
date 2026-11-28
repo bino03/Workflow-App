@@ -73,6 +73,29 @@ function listeners() {
 /** Claude Code stores a cwd's sessions under projects/<path with every non-alphanumeric char as '-'>. */
 const encodeCwd = (path) => path.replace(/[^A-Za-z0-9]/g, '-');
 
+/**
+ * Designs for the Library preview (ADR 0040): Industry with the real tokens.md (off the template on purpose),
+ * an incomplete dark one (tokens missing → "não definido"), and one without tokens.md (no preview).
+ */
+function seedThemes(themesDir) {
+  const theme = (id, manifest, tokens) => {
+    mkdirSync(join(themesDir, id), { recursive: true });
+    writeFileSync(join(themesDir, id, 'THEME.md'), `---\nkind: theme\nid: ${id}\n${manifest}\n---\n\n# ${id}\n`);
+    if (tokens !== null) writeFileSync(join(themesDir, id, 'tokens.md'), tokens);
+  };
+  theme(
+    'industry',
+    'name: Industry ("blueprint")\nmode: light\ndensity: dense\nstatus: proven\nsuits: [backoffice-denso]\nfonts: [Barlow, Barlow Condensed]',
+    readFileSync(join(REPO, 'backend', 'test', 'fixtures', 'industry-tokens.md'), 'utf8'),
+  );
+  theme(
+    'noite',
+    'name: Noite (incompleto)\nmode: dark\nstatus: draft',
+    '# Noite\n\n```css\n:root {\n  --nt-color-bg: #101522;\n  --nt-color-surface: #18203a;\n  --nt-color-text: #e8ecf8;\n  --nt-color-accent: #f2b84b;\n  --nt-radius-md: 10px;\n}\n```\n',
+  );
+  theme('sem-tokens', 'name: Sem tokens\nstatus: draft', null);
+}
+
 function seedSessions(claudeDir, cwd) {
   const dir = join(claudeDir, 'projects', encodeCwd(cwd));
   mkdirSync(dir, { recursive: true });
@@ -133,6 +156,7 @@ async function start() {
     workflowPath = opts['git-workflow'] ? join(rootsDir, 'workflow') : join(runDir, 'workflow');
     mkdirSync(join(workflowPath, 'projects'), { recursive: true });
     mkdirSync(join(workflowPath, 'library', 'stacks'), { recursive: true });
+    seedThemes(join(workflowPath, 'library', 'frontend', 'themes'));
     const rows = names.map((name) => `|${name} | proj-${name.toLowerCase()} | app | — | ativo |`);
     writeFileSync(
       join(workflowPath, 'projects', 'INDEX.md'),

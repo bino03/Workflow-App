@@ -130,6 +130,7 @@ node scripts/verify/usage-warning.mjs                     # o aviso de limite da
 node scripts/verify/accounts.mjs                          # o drawer "Escolher conta" (adicionar, ativa, renomear, remover; instância nova)
 node scripts/verify/accounts-terminals.mjs                # a conta de cada terminal (selo, "Noutra conta", "Continuar noutra conta", Retomar; instância nova)
 node scripts/verify/terminal-menu.mjs                     # o menu de contexto dos terminais, no foco dividido e na grelha (instância nova)
+node scripts/verify/library-theme-preview.mjs             # a pré-visualização dos designs na Biblioteca (ADR 0040; o instance.mjs semeia industry, noite e sem-tokens)
 node scripts/verify/pane-header.mjs                       # a grelha densa (ADR 0036 fase 3): cabeçalho de 26 px, pane-N · branch, Ampliar/Fechar, painéis a 1 px (instância nova)
 node scripts/verify/sidebar-proposta-c.mjs                # o que faltava da proposta C: quota na barra de título, Novo terminal no fundo, linhas densas, BRANCHES, SESSÕES GRAVADAS, barra de estado, Abrir outra pasta (instância nova com --sessions)
 node scripts/verify/project-tasks.mjs                     # tarefas por projeto (ADR 0037): HTTP, painel de 300 px, Enter, feitas, filtros, apagar + Desfazer, por projeto, Alt+K, localStorage (instância nova)

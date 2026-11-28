@@ -4,6 +4,7 @@ import { DRAWER_WIDTH } from '@/config/drawer';
 import { notificationService } from '@/services/general/notificationService';
 import type { LibraryEntry } from '@/types/library';
 import { MaturityTag } from './MaturityTag';
+import { ThemePreview } from './ThemePreview';
 import { KIND_LABEL, formatLongDate } from './libraryFormat';
 
 type LibraryEntryDrawerProps = { selected: LibraryEntry | null; onClose: () => void };
@@ -14,7 +15,7 @@ function joinOrDash(values: string[]) {
   return values.length ? values.join(', ') : '—';
 }
 
-/** Só frontmatter (ADR 0005): o corpo do manifesto não é lido. */
+/** Só frontmatter (ADR 0005); os designs trazem também os tokens, que a pré-visualização mostra (ADR 0040). */
 function describe(selected: LibraryEntry): { title: string; tags: string[]; rows: MetaRow[]; summary?: string } {
   switch (selected.kind) {
     case 'stacks': {
@@ -106,6 +107,15 @@ export function LibraryEntryDrawer({ selected, onClose }: LibraryEntryDrawerProp
     >
       {entry && details && (
         <div className="flex flex-col gap-5">
+          {selected.kind === 'themes' &&
+            (selected.entry.tokens ? (
+              <ThemePreview name={selected.entry.name} tokens={selected.entry.tokens} />
+            ) : (
+              <p className="m-0 text-[12.5px] text-text-3" data-theme-no-tokens>
+                Sem pré-visualização: o <span className="font-mono">tokens.md</span> deste design falta ou não define{' '}
+                <span className="font-mono">--&lt;prefixo&gt;-color-bg</span>.
+              </p>
+            ))}
           <div className="flex gap-1.5 flex-wrap items-center">
             <MaturityTag maturity={entry.maturity} raw={entry.maturityRaw} />
             {details.tags.map((tag) => (

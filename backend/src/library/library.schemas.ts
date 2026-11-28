@@ -73,6 +73,34 @@ export type StackEntry = Common & {
   providesSkills: string[];
 };
 
+/**
+ * A design's visual values, read from its `tokens.md` (ADR 0040). Every value is a validated CSS string or
+ * `null` when the design does not define it — never derived. Mirrored in `frontend/src/types/library.ts`.
+ */
+export type ThemeTokens = {
+  /** The variable prefix found on `--<prefix>-color-bg` (`ind`, `tk`…). */
+  prefix: string;
+  base: {
+    bg: string | null;
+    surface: string | null;
+    text: string | null;
+    text2: string | null;
+    divider: string | null;
+    accent: string | null;
+    accent2: string | null;
+  };
+  /** Steps 100…900, in order (9 items). */
+  neutral: (string | null)[];
+  /** Steps 100…900, in order (9 items). */
+  accent: (string | null)[];
+  semantic: { success: string | null; warning: string | null; error: string | null; info: string | null };
+  fonts: { heading: string | null; body: string | null; mono: string | null };
+  /** A Google Fonts stylesheet URL from the file's `@import`, only when the host is `fonts.googleapis.com`. */
+  fontImport: string | null;
+  radius: { sm: string | null; md: string | null; lg: string | null };
+  shadow: { sm: string | null; md: string | null; lg: string | null };
+};
+
 export type ThemeEntry = Common & {
   id: string;
   name: string;
@@ -81,6 +109,8 @@ export type ThemeEntry = Common & {
   suits: string[];
   frontendStacks: string[];
   fonts: string[];
+  /** `null` when there is no `tokens.md` or no `--<prefix>-color-bg` in it (ADR 0040). */
+  tokens: ThemeTokens | null;
 };
 
 export type SkillEntry = Common & {

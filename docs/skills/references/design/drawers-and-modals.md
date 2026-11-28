@@ -151,6 +151,20 @@ registo que se lê muitas vezes e se edita poucas não precisa de dois drawers:
   ele que o teclado chega lá, porque um cartão com links e botões lá dentro não pode ser ele próprio um botão. Os links e botões
   internos fazem `stopPropagation`.
 
+## Pré-visualização de um design no drawer (2026-11-28)
+
+`components/library/ThemePreview.tsx` ([[../../../adr/0040-tokens-dos-designs-na-biblioteca|ADR 0040]]), no topo do drawer de
+um design, antes das tags. É a **única exceção** à regra "toda a cor vem dos tokens `--wfa-*`": mostra as cores de
+**outro** design. Mesmo assim, o hex nunca é escrito no código. Os valores chegam do backend já validados, entram como
+`--pv-*` no `style` de um contentor (`themePreviewStyle.ts`), e os elementos só leem `var(--pv-*)`.
+
+- O CSS do design nunca entra na página. O mini-ecrã é JSX próprio com HTML simples, não antd, para não herdar o tema
+  da app. Só o `<link>` do Google Fonts do design vai para o `<head>`.
+- Um token em falta pinta-se com um neutro da app e a amostra fica **tracejada** (`surface-2`/`surface-3`), com
+  "não definido". Nunca se deriva um valor.
+- Sem tokens: uma linha `text-3` no lugar do mini-ecrã. Na lista, a faixa `ThemeSwatches` (5 quadrados de 14 px)
+  dá lugar a "—".
+
 ## Drawer de revisão com diff (2026-10-25)
 
 `components/library/ImportReviewDrawer.tsx` — rever o que uma importação mudou antes de aceitar (verificado em

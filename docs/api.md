@@ -219,13 +219,13 @@ Todas com sessão (`AUTH_002`); todas devolvem a vista inteira, `KeybindingsView
 
 ## Biblioteca (`library/`, `/api/library`) — ✅
 
-Lida do disco a cada pedido, só leitura ([[adr/0005-biblioteca-lida-do-disco]]). As três rotas `GET` devolvem
+Lida do disco a cada pedido, só leitura ([[adr/0005-biblioteca-lida-do-disco]]; para os designs também o `tokens.md`, [[adr/0040-tokens-dos-designs-na-biblioteca]]). As três rotas `GET` devolvem
 `{entries, invalid}`, com `entries` ordenadas por `name`:
 
 | Método | Rota | Acesso | Lê | Cada entrada | Erros |
 |---|---|---|---|---|---|
 | GET | `/api/library/stacks` | sessão | `library/stacks/<id>/STACK.md` | `{id, name, layer, technologies, pairsWith, providesSkills, …comum}` | `AUTH_002` · `LIBRARY_001` |
-| GET | `/api/library/themes` | sessão | `library/frontend/themes/<id>/THEME.md` | `{id, name, mode, density, suits, frontendStacks, fonts, …comum}` | `AUTH_002` · `LIBRARY_001` |
+| GET | `/api/library/themes` | sessão | `library/frontend/themes/<id>/THEME.md` + `tokens.md` | `{id, name, mode, density, suits, frontendStacks, fonts, tokens, …comum}` | `AUTH_002` · `LIBRARY_001` |
 | GET | `/api/library/skills` | sessão | `library/skills/**` e `library/stacks/<id>/skills/**` | `{name, category, appliesWhen, description, stack, …comum}` | `AUTH_002` · `LIBRARY_001` |
 
 - **Comum**: `maturity` (`proven`/`partial`/`draft`: os três chips do ecrã), `maturityRaw` (o valor escrito
@@ -233,6 +233,13 @@ Lida do disco a cada pedido, só leitura ([[adr/0005-biblioteca-lida-do-disco]])
 - **Maturidade normalizada**: stacks `proven`/`partial`/`planned`, designs `proven`/`adapted`/`draft`,
   skills `proven`/`adapted`/`prospective` → `adapted` conta como `partial`; `planned`/`prospective` como
   `draft`.
+- **`tokens`** (designs, [[adr/0040-tokens-dos-designs-na-biblioteca]]): `ThemeTokens | null` =
+  `{prefix, base: {bg, surface, text, text2, divider, accent, accent2}, neutral[9], accent[9] (100…900),
+  semantic: {success, warning, error, info}, fonts: {heading, body, mono}, fontImport, radius: {sm, md, lg},
+  shadow: {sm, md, lg}}`. Cada valor é uma string CSS validada (≤ 200, sem `;{}<>\@` nem `url(`) ou `null` quando o
+  design não o define. Nada é derivado. Semânticas e raio em falta vêm das chaves fixas do espelho AntD; `fontImport` só
+  se for `https://fonts.googleapis.com/…`. Sem `tokens.md` ou sem `--<prefixo>-color-bg` → `tokens: null`. Nunca vai
+  para `invalid[]` por causa dos tokens.
 - `technologies` são as chaves de `versions`; `stack` só vem preenchido nas skills de dentro de uma stack.
 - Pastas começadas por `_` ou `.` são ignoradas; agentes não entram.
 - **Um manifesto inválido nunca é fatal**: vai para `invalid[]` como `{path, message}` (caminho relativo +

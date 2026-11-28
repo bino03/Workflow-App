@@ -1,6 +1,6 @@
 import { existsSync, statSync } from 'node:fs';
 import { readdir, readFile } from 'node:fs/promises';
-import { join, relative } from 'node:path';
+import { dirname, join, relative } from 'node:path';
 import { parse as parseYaml } from 'yaml';
 import { ZodError } from 'zod';
 import { AppError } from '../common/errors.js';
@@ -15,6 +15,7 @@ import {
   stackManifestSchema,
   themeManifestSchema,
 } from './library.schemas.js';
+import { parseThemeTokens } from './themeTokens.js';
 
 // `_TEMPLATE` and any other folder starting with `_` is not a module (ADR 0005).
 const isHidden = (name: string) => name.startsWith('_') || name.startsWith('.');
@@ -134,8 +135,8 @@ export class LibraryService {
     this.assertRoot();
     const dir = join(this.root, 'frontend', 'themes');
     const files = (await subfolders(dir)).map((id) => join(dir, id, 'THEME.md')).filter((file) => existsSync(file));
-    return byName(
-      await readAll(this.root, files, (manifest, path) => {
+    const list = byName(
+      await readAll(this.root, files, (manifest, path): Omit<ThemeEntry, 'tokens'> => {
         const m = themeManifestSchema.parse(manifest);
         return {
           id: m.id,
@@ -152,6 +153,15 @@ export class LibraryService {
         };
       }),
     );
+    // Tokens never make a design invalid: a missing or unreadable tokens.md is just `tokens: null` (ADR 0040).
+    const entries = await Promise.all(
+      list.entries.map(async (entry): Promise<ThemeEntry> => {
+        const tokensFile = join(dirname(entry.path), 'tokens.md');
+        const text = await readFile(tokensFile, 'utf8').catch(() => null);
+        return { ...entry, tokens: text === null ? null : parseThemeTokens(text) };
+      }),
+    );
+    return { entries, invalid: list.invalid };
   }
 
   async skills(): Promise<LibraryList<SkillEntry>> {
