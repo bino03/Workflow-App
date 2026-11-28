@@ -164,6 +164,14 @@ um design, antes das tags. É a **única exceção** à regra "toda a cor vem do
   "não definido". Nunca se deriva um valor.
 - Sem tokens: uma linha `text-3` no lugar do mini-ecrã. Na lista, a faixa `ThemeSwatches` (5 quadrados de 14 px)
   dá lugar a "—".
+- **Vista em cards** (2026-11-28, `ThemeCardGrid.tsx`): na tab Designs, ao lado dos chips de maturidade, há dois
+  `filter-chip` só com ícone, Tabela e Cards. A escolha fica no `localStorage` (`workflow-app.library-theme-view`) e o
+  omisso é a tabela. Cada card (`.theme-card` + `.card`) mostra o **mesmo `MiniScreen`** do drawer, que manda no card,
+  e por baixo só o id em mono, o modo e a densidade em `text-3`, e a tag de maturidade. Sem descrição nem "serve
+  para". A grelha é `auto-fill` com cards de 380 px no mínimo. O card inteiro abre **o mesmo drawer**: é um
+  `role="button"` com Enter e Espaço, porque não tem nada clicável lá dentro (o mini-ecrã tem `pointer-events: none`).
+  Hover e o design aberto têm fundo `surface-2`; o aberto leva também a borda `accent-border`. Um design sem tokens mostra
+  "Sem pré-visualização" no lugar do mini-ecrã.
 
 ## Drawer de revisão com diff (2026-10-25)
 

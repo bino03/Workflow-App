@@ -553,6 +553,29 @@
     border: 1.5px dashed currentColor;
   }
 
+  /* Card de design (Biblioteca, vista em grelha): o card inteiro abre o drawer */
+  .theme-card {
+    cursor: pointer;
+    overflow: hidden;
+    transition: border-color var(--wfa-dur-fast) var(--wfa-ease-standard),
+      background var(--wfa-dur-fast) var(--wfa-ease-standard);
+  }
+
+  .theme-card:hover {
+    border-color: var(--wfa-color-border-strong);
+    background: var(--wfa-color-surface-2);
+  }
+
+  .theme-card[aria-pressed='true'] {
+    border-color: var(--wfa-color-accent-border);
+    background: var(--wfa-color-surface-2);
+  }
+
+  .theme-card:focus-visible {
+    outline: 2px solid var(--wfa-color-accent);
+    outline-offset: 1px;
+  }
+
   /* Chip de filtro (Biblioteca): o selecionado leva accent-subtle + accent-border */
   .filter-chip {
     display: inline-flex;

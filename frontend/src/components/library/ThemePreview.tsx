@@ -41,8 +41,11 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   );
 }
 
-/** O mini-ecrã: lateral, cabeçalho com botões, card e tabela curta — tudo pintado só com `var(--pv-*)`. */
-function MiniScreen({ name }: { name: string }) {
+/**
+ * O mini-ecrã: lateral, cabeçalho com botões, card e tabela curta — tudo pintado só com `var(--pv-*)`, por isso
+ * precisa de um contentor com `previewVars`. Usado no drawer e nos cards da vista em grelha.
+ */
+export function MiniScreen({ name }: { name: string }) {
   const rows: [string, string, string][] = [
     ['Encomenda 1042', 'Entregue', 'var(--pv-success)'],
     ['Encomenda 1043', 'Em atraso', 'var(--pv-warning)'],

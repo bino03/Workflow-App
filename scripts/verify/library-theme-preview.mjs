@@ -1,6 +1,7 @@
 // The design preview in the Library (ADR 0040): the Designs tab shows a colour strip per design, the drawer of a
 // design shows the mini-screen painted with its tokens + the palette (missing tokens marked "não definido"), the
 // design's Google font is loaded, and a design without tokens.md says there is no preview. The API is read back too.
+// The cards view (toggle in the Designs tab): one card per design with the mini-screen, opens the same drawer, remembered.
 //
 //   cd frontend && npm run build && cd ..
 //   node scripts/verify/instance.mjs start --fresh
@@ -81,6 +82,37 @@ try {
   check('opening Sem tokens shows its drawer', await openDesign('sem-tokens'));
   check('it says there is no preview', await page.waitFor(`!!${drawer}.querySelector('[data-theme-no-tokens]') && !${drawer}.querySelector('[data-theme-preview]')`, 3000));
   await closeDrawer();
+
+  // Vista em cards: o mini-ecrã de cada design em destaque; clicar abre o mesmo drawer; a escolha fica guardada.
+  const cardsToggle = `document.querySelector('[aria-label="Vista dos designs"] button[aria-label="Cards"]')`;
+  check('the Designs tab has the table/cards toggle, on table by default', await page.evaluate(`!!${cardsToggle} && ${cardsToggle}.getAttribute('aria-pressed') === 'false'`));
+  await page.evaluate(`${cardsToggle}.click()`);
+  check('cards view: one card per design, table gone', await page.waitFor(`document.querySelectorAll('[data-theme-grid] [data-theme-card]').length === 3 && !document.querySelector('.ant-tabs-tabpane-active .ant-table')`, 3000));
+  const card = (id) => `document.querySelector('[data-theme-card="${id}"]')`;
+  const cardMini = await page.evaluate(`(() => { const m = ${card('industry')}.querySelector('[data-mini-screen]'); return m && { bg: getComputedStyle(m).backgroundColor, h: m.getBoundingClientRect().height }; })()`);
+  check('the Industry card shows its mini-screen painted with the design', cardMini?.bg === 'rgb(242, 242, 243)' && cardMini.h > 250, JSON.stringify(cardMini));
+  check('the card footer has only id, mode and maturity — no description', await page.evaluate(`(() => { const t = ${card('industry')}.textContent; return t.includes('industry') && t.includes('light') && !t.includes('blueprint)'); })()`));
+  check('a design without tokens says so in its card', await page.evaluate(`${card('sem-tokens')}.textContent.includes('Sem pré-visualização')`));
+  await page.evaluate(`${card('noite')}.click()`);
+  check('clicking a card opens the same drawer with the preview', await page.waitFor(`!!${drawer} && ${drawer}.textContent.includes('noite') && !!${drawer}.querySelector('[data-theme-preview]')`, 4000));
+  check('the open design is marked in the grid', await page.evaluate(`${card('noite')}.getAttribute('aria-pressed') === 'true'`));
+  await sleep(800);
+  await capture('cards-drawer');
+  await closeDrawer();
+  await page.evaluate(`${card('industry')}.focus()`);
+  await page.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13 });
+  await page.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13 });
+  check('Enter on a focused card opens it', await page.waitFor(`!!${drawer} && ${drawer}.textContent.includes('industry')`, 3000));
+  await closeDrawer();
+  await capture('cards');
+  await page.navigate(`${instance.base}/library`);
+  await page.waitFor(`!!${designsTab}`, 5000);
+  await page.evaluate(`${designsTab}.click()`);
+  check('the cards view survives a reload', await page.waitFor(`document.querySelectorAll('[data-theme-card]').length === 3`, 4000));
+  await page.evaluate(`document.querySelector('[aria-label="Vista dos designs"] button[aria-label="Tabela"]').click()`);
+  check('back to the table', await page.waitFor(`!!${rowOf('industry')}`, 3000));
+  await page.evaluate(`[...document.querySelectorAll('.ant-tabs-tab-btn')].find((t) => t.textContent.includes('Stacks')).click()`);
+  check('the toggle only exists in the Designs tab', await page.waitFor(`!document.querySelector('[aria-label="Vista dos designs"]')`, 3000));
 
   check('no console errors', page.errors.length === 0, page.errors.join(' | '));
 } catch (error) {

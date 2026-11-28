@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Alert, Button, Input, Select, Table, Tabs, Tooltip, type InputRef } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
-import { PlusOutlined, SearchOutlined } from '@ant-design/icons';
+import { AppstoreOutlined, PlusOutlined, SearchOutlined, UnorderedListOutlined } from '@ant-design/icons';
 import { PageHeader } from '@/components/common/PageHeader';
 import { LibraryEntryDrawer } from '@/components/library/LibraryEntryDrawer';
 import { MaturityTag } from '@/components/library/MaturityTag';
+import { ThemeCardGrid } from '@/components/library/ThemeCardGrid';
 import { ThemeSwatches } from '@/components/library/ThemeSwatches';
 import { ImportDrawer } from '@/components/library/ImportDrawer';
 import { ImportPanel } from '@/components/library/ImportPanel';
@@ -22,6 +23,18 @@ import type {
 } from '@/types/library';
 
 type MaturityFilter = Maturity | 'all';
+type ThemeView = 'table' | 'cards';
+
+// Preferência do dispositivo, no localStorage (docs/database.md): a vista da tab Designs.
+const THEME_VIEW_KEY = 'workflow-app.library-theme-view';
+
+function loadThemeView(): ThemeView {
+  try {
+    return localStorage.getItem(THEME_VIEW_KEY) === 'cards' ? 'cards' : 'table';
+  } catch {
+    return 'table';
+  }
+}
 
 const MATURITIES: Maturity[] = ['proven', 'partial', 'draft'];
 const KINDS: LibraryKind[] = ['stacks', 'themes', 'skills'];
@@ -62,6 +75,15 @@ export function LibraryPage() {
   const [group, setGroup] = useState<string | null>(null);
   const [selected, setSelected] = useState<LibraryEntry | null>(null);
   const [importing, setImporting] = useState(false);
+  const [themeView, setThemeView] = useState<ThemeView>(loadThemeView);
+  const changeThemeView = (next: ThemeView) => {
+    setThemeView(next);
+    try {
+      localStorage.setItem(THEME_VIEW_KEY, next);
+    } catch {
+      // localStorage indisponível: a escolha dura só esta visita.
+    }
+  };
   const imports = useCurrentImport();
   const searchRef = useRef<InputRef>(null);
 
@@ -238,7 +260,17 @@ export function LibraryPage() {
       total: library.themes.entries,
       shown: themes.length,
       invalid: library.themes.invalid,
-      table: renderTable(themes, themeColumns, (entry) => setSelected({ kind: 'themes', entry })),
+      table:
+        themeView === 'cards' && !library.loading ? (
+          <ThemeCardGrid
+            themes={themes}
+            selectedPath={selected?.entry.path ?? null}
+            onOpen={(entry) => setSelected({ kind: 'themes', entry })}
+            empty={emptyText}
+          />
+        ) : (
+          renderTable(themes, themeColumns, (entry) => setSelected({ kind: 'themes', entry }))
+        ),
     },
     skills: {
       total: library.skills.entries,
@@ -253,17 +285,35 @@ export function LibraryPage() {
   const footer = [`${current.total.length} ${KIND_LABEL[kind].plural}`, ...counts].join(' · ');
   const groupPlaceholder = GROUP_PLACEHOLDER[kind];
 
-  const chips = (
-    <div className="flex gap-1.5 pb-2" role="group" aria-label="Filtrar por maturidade">
-      <button type="button" className="filter-chip" aria-pressed={maturity === 'all'} onClick={() => setMaturity('all')}>
-        Todas
-      </button>
-      {MATURITIES.map((key) => (
-        <button key={key} type="button" className="filter-chip" aria-pressed={maturity === key} onClick={() => setMaturity(key)}>
-          <span className={`mat-glyph ${MATURITY_CLASS[key].glyph}`} aria-hidden />
-          {MATURITY_LABEL[key].singular}
+  const viewToggle = kind === 'themes' && (
+    <div className="flex gap-1.5 pl-3 ml-1.5 border-l border-border" role="group" aria-label="Vista dos designs">
+      <Tooltip title="Tabela">
+        <button type="button" className="filter-chip" aria-label="Tabela" aria-pressed={themeView === 'table'} onClick={() => changeThemeView('table')}>
+          <UnorderedListOutlined />
         </button>
-      ))}
+      </Tooltip>
+      <Tooltip title="Cards com pré-visualização">
+        <button type="button" className="filter-chip" aria-label="Cards" aria-pressed={themeView === 'cards'} onClick={() => changeThemeView('cards')}>
+          <AppstoreOutlined />
+        </button>
+      </Tooltip>
+    </div>
+  );
+
+  const chips = (
+    <div className="flex items-center pb-2">
+      <div className="flex gap-1.5" role="group" aria-label="Filtrar por maturidade">
+        <button type="button" className="filter-chip" aria-pressed={maturity === 'all'} onClick={() => setMaturity('all')}>
+          Todas
+        </button>
+        {MATURITIES.map((key) => (
+          <button key={key} type="button" className="filter-chip" aria-pressed={maturity === key} onClick={() => setMaturity(key)}>
+            <span className={`mat-glyph ${MATURITY_CLASS[key].glyph}`} aria-hidden />
+            {MATURITY_LABEL[key].singular}
+          </button>
+        ))}
+      </div>
+      {viewToggle}
     </div>
   );
 

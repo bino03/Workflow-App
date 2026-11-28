@@ -1248,3 +1248,12 @@ Guardar o verbatim importa: vários bullets são vagos, e o log preserva o que f
 - **Na app:** a spec `importar-para-a-biblioteca.md` diz que um design importado aparece com pré-visualização e o que conferir no diff. O parser (`themeTokens.ts`) só aceita cercas ``` no início de uma linha: uma ``` dentro de uma frase do molde desalinhava todos os blocos e dava `tokens: null`. Teste novo para isto; `themeTokens` + `library` 23/23. O molde novo, lido pelo parser, dá o prefixo `tk` e os valores vazios a `null`.
 - Files: Workflow `library/frontend/themes/_TEMPLATE/tokens.md`, `docs/skills/skill-add-new-design.md` · app `backend/src/library/themeTokens.ts`, `backend/test/themeTokens.test.ts`, `docs/features/importar-para-a-biblioteca.md`, `notes/workflow-feedback.md`
 - Item original do ToDo: — (pergunta do dono: "atualizaste a documentação de importar um design para incluir o ficheiro de display na app?")
+
+## 2026-11-28 — Designs da Biblioteca também em cards, com a pré-visualização à frente
+
+- Na tab Designs há agora dois chips só com ícone ao lado dos de maturidade: **Tabela** e **Cards**. A escolha fica guardada no browser e o omisso continua a ser a tabela.
+- Cada card mostra o mesmo mini-ecrã do drawer, pintado com os tokens do design. Por baixo só leva o id, o modo e a densidade, e a maturidade; sem descrição. Clicar no card, ou carregar em Enter com ele em foco, abre o mesmo drawer, e o design aberto fica marcado na grelha. O dono pediu que o que dá prioridade fosse a pré-visualização, não as descrições.
+- O `MiniScreen` passou a ser exportado de `ThemePreview.tsx`, para o drawer e os cards usarem o mesmo.
+- Verificado: `library-theme-preview.mjs` 33/33. As 11 verificações novas cobrem o alternador, um card por design, o mini-ecrã pintado, o rodapé sem descrição, o card sem tokens, o clique e o Enter a abrirem o drawer, a marca do aberto, a escolha a sobreviver a um reload, o regresso à tabela e o alternador só nos Designs. `tsc -b` e ESLint limpos.
+- Files: `frontend/src/components/library/ThemeCardGrid.tsx` (novo), `ThemePreview.tsx`, `frontend/src/pages/LibraryPage.tsx`, `frontend/src/index.css` (`.theme-card`), `scripts/verify/library-theme-preview.mjs`, `docs/skills/references/design/drawers-and-modals.md`, `docs/code-map.md`
+- Item original do ToDo: — (pedido direto: "outro tipo em cards, onde o que dá prioridade não é descrições… é aquela preview que aparece no drawer")
