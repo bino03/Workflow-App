@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from 'react-router';
 import { Alert, Button, Spin, type MenuProps } from 'antd';
 import { accountLabelOf } from '@/components/accounts/accountLabel';
 import { ContextSizeNotice } from '@/components/terminals/ContextSizeNotice';
+import { EmptyProjectAnimation } from '@/components/terminals/EmptyProjectAnimation';
 import { ResumeSessionModal } from '@/components/terminals/new/ResumeSessionModal';
 import { ProjectSwitcher } from '@/components/terminals/ProjectSwitcher';
 import { DEFAULT_GRID_STYLE, type GridStyle, firstFreeSlot, initialSlotIds, slotPlacement } from '@/components/terminals/gridStyle';
@@ -171,6 +172,8 @@ export function TerminalsPage() {
   const { view: keybindingsView } = useKeybindings();
   const switchBinding = keybindingsView?.actions.find((a) => a.id === 'projectSwitch')?.binding ?? null;
   const switcherHint = switchBinding ? formatBinding(switchBinding) : null;
+  const newTerminalBinding = keybindingsView?.actions.find((a) => a.id === 'newTerminal')?.binding ?? null;
+  const newTerminalHint = newTerminalBinding ? formatBinding(newTerminalBinding) : null;
   const tasksBinding = keybindingsView?.actions.find((a) => a.id === 'toggleTasks')?.binding ?? null;
   const tasksHint = tasksBinding ? formatBinding(tasksBinding) : null;
   const closeBinding = keybindingsView?.actions.find((a) => a.id === 'closeTerminal')?.binding ?? null;
@@ -479,7 +482,7 @@ export function TerminalsPage() {
   };
 
   /**
-   * Escolher um projeto no seletor (ADR 0036): só o ativa — vazio, mostra "+ Novo terminal aqui" e a lateral tem as
+   * Escolher um projeto no seletor (ADR 0036): só o ativa — vazio, mostra a animação decorativa e a lateral tem as
    * ações (noutra conta, retomar). Ao contrário do antigo clique no projeto, não cria nada sozinho.
    */
   const activateProject = (path: string) => {
@@ -904,13 +907,9 @@ export function TerminalsPage() {
     </div>
   );
 
+  // Sem botão: abrir um terminal é na lateral (2026-11-28). Cobre a área toda, incluindo os "+" dos lugares vazios.
   const emptyProject = activeProject && (
-    <div className="flex-1 bg-bg flex flex-col items-center justify-center gap-3">
-      <p className="m-0 text-text-1 font-semibold">Nenhum terminal em {activeProject.name}</p>
-      <Button type="primary" onClick={() => void handleNewInProject(activeProject.path)} loading={creatingIn === activeProject.path}>
-        + Novo terminal aqui
-      </Button>
-    </div>
+    <EmptyProjectAnimation key={activeProject.path} projectName={activeProject.name} newTerminalHint={newTerminalHint} />
   );
 
   const resumeModal = <ResumeSessionModal path={resumePath} onClose={() => setResumePath(null)} onResume={handleResumeSession} />;
@@ -1003,7 +1002,7 @@ export function TerminalsPage() {
           </TerminalGrid>
         )}
         {!error && !grid && (
-          <main ref={mainRef} className="flex-1 min-w-0 flex gap-px bg-border">
+          <main ref={mainRef} className="relative flex-1 min-w-0 flex gap-px bg-border">
             {terminals.map((terminal) => (
               <div
                 key={`${terminal.id}:${terminal.lastOpenedAt}`}

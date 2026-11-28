@@ -217,8 +217,14 @@ A elevação faz-se **por luminosidade**. A sombra só aparece em overlays.
 --wfa-ease-exit: cubic-bezier(.4,0,1,1);      /* saídas */
 ```
 
-A única animação contínua é o arco "a trabalhar". Com **`prefers-reduced-motion`**, não há deslizes
-nem rotação: o arco fica parado e os drawers aparecem por opacidade.
+Há duas animações contínuas: o arco "a trabalhar" e a **animação do projeto sem terminais**
+(`components/terminals/EmptyProjectAnimation.tsx`, 2026-11-28). Esta é um canvas onde ~1000 partículas se montam,
+em ciclo, na marca, em três painéis e no prompt `>_`. É só decorativa e não tem ação: abrir um terminal faz-se na lateral.
+Lê as cores dos tokens com `getComputedStyle` (accent, accent-300, accent-500, bg), sem hex, e pausa fora de vista
+e com o separador escondido. Cobre a área de terminais inteira, incluindo os "+" dos lugares vazios da grelha.
+As propostas que ficaram de fora estão em [Terminais vazios](https://claude.ai/artifact/R76exoSfjQvNV1LKEqqpZt) e
+[Terminais vazios 2](https://claude.ai/artifact/45wDoaH1nUmWVtYx4VYbVp). Com **`prefers-reduced-motion`**, não há deslizes
+nem rotação: a animação do projeto vazio mostra a marca montada e parada, o arco fica parado e os drawers aparecem por opacidade.
 
 ## 8. Tema do terminal (xterm.js)
 

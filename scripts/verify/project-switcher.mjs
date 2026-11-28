@@ -1,7 +1,8 @@
 // The IDE frame (ADR 0036): a 32 px title bar whose brand cell lines up with the sidebar, the navigation on the
 // left, no project tabs, and the project switcher — opened by the project name in the sidebar and by Alt+B
 // (also with the keyboard inside a terminal), search, Enter, Esc, click outside. Picking a project only activates
-// it — an empty one gets no terminal by itself (confirmed on the API) until "+ Novo terminal aqui".
+// it — an empty one gets no terminal by itself (confirmed on the API): it shows the decorative animation (canvas
+// drawing, caption, no buttons — 2026-11-28) until "Novo terminal" in the sidebar.
 //
 //   cd frontend && npm run build && cd ..
 //   node scripts/verify/instance.mjs start --fresh
@@ -23,8 +24,13 @@ const terminalCount = async () => {
   const { body } = await page.api('GET', '/terminals');
   return (Array.isArray(body) ? body : body?.terminals ?? []).length;
 };
+const empty = `document.querySelector('[data-empty-project]')`;
+// Some non-background pixel on the canvas = the particles are being drawn.
+const canvasDrawn = `(() => { const c = ${empty}?.querySelector('canvas'); if (!c || !c.width) return false;
+  const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+  for (let i = 0; i < d.length; i += 4 * 7) if (d[i] > 60 || d[i + 2] > 80) return true; return false; })()`;
 async function newHere() {
-  const button = `[...document.querySelectorAll('button')].find((b) => b.textContent.trim() === '+ Novo terminal aqui')`;
+  const button = `document.querySelector('aside button[data-new-terminal]')`;
   await page.waitFor(`!!${button}`);
   await page.evaluate(`${button}.click()`);
 }
@@ -74,8 +80,20 @@ try {
   check('the sidebar now belongs to Gama', await page.waitFor(`${sidebarName} === 'Gama'`), await page.evaluate(sidebarName));
   await sleep(1200);
   check('picking an empty project creates no terminal by itself', (await terminalCount()) === before, String(await terminalCount()));
+  check('the empty project shows the animation', await page.waitFor(`!!${empty}`, 3000));
+  check('the empty state has no buttons (the action lives in the sidebar)', (await page.evaluate(`${empty}.querySelectorAll('button').length`)) === 0);
+  check('the caption names the project', await page.waitFor(`${empty}.textContent.includes('Nenhum terminal em Gama')`), await page.evaluate(`${empty}?.textContent`));
+  const box = await page.evaluate(`(() => { const r = ${empty}.getBoundingClientRect(), m = ${empty}.parentElement.getBoundingClientRect(); return { w: r.width, h: r.height, mw: m?.width, mh: m?.height }; })()`);
+  check('the animation covers the whole terminal area', box.w > 300 && Math.abs(box.w - box.mw) < 2 && Math.abs(box.h - box.mh) < 2, JSON.stringify(box));
+  check('the canvas is drawing particles', await page.waitFor(canvasDrawn, 4000));
+  if (shot) {
+    await sleep(2500);
+    const { data } = await page.send('Page.captureScreenshot', { format: 'png' });
+    writeFileSync(shot.replace(/.png$/, '-empty.png'), Buffer.from(data, 'base64'));
+  }
   await newHere();
-  check('"+ Novo terminal aqui" opens its first one', await waitForCount(before + 1));
+  check('"Novo terminal" in the sidebar opens its first one', await waitForCount(before + 1));
+  check('the animation goes away once there is a terminal', await page.waitFor(`!${empty}`, 5000));
 
   // The project name is the button: click opens, click again closes (no close-then-reopen flicker).
   await page.evaluate(`${switcherButton}.click()`);

@@ -18,16 +18,16 @@ type TerminalGridProps = {
 };
 
 function containerClasses(style: GridStyle, enlarged: boolean): string {
-  if (enlarged) return 'flex-1 min-h-0 flex';
+  if (enlarged) return 'relative flex-1 min-h-0 flex';
   switch (style.kind) {
     case 'classic':
-      return 'flex-1 min-h-0 grid grid-cols-3 gap-px bg-bg overflow-y-auto';
+      return 'relative flex-1 min-h-0 grid grid-cols-3 gap-px bg-bg overflow-y-auto';
     case 'columns':
-      return 'flex-1 min-h-0 flex gap-px bg-bg';
+      return 'relative flex-1 min-h-0 flex gap-px bg-bg';
     case 'quad':
-      return 'flex-1 min-h-0 grid grid-cols-2 grid-rows-2 gap-px bg-bg';
+      return 'relative flex-1 min-h-0 grid grid-cols-2 grid-rows-2 gap-px bg-bg';
     case 'spotlight':
-      return 'flex-1 min-h-0 grid gap-px bg-bg';
+      return 'relative flex-1 min-h-0 grid gap-px bg-bg';
   }
 }
 
