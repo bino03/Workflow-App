@@ -64,6 +64,15 @@ try {
   check('no project tabs any more', !frame.tabs);
   check('the favicon is the new mark', frame.favicon === '/favicon.svg', String(frame.favicon));
   check('no active project on a fresh instance', (await page.evaluate(sidebarName)) === 'Escolher projeto…', await page.evaluate(sidebarName));
+  const noProject = `document.querySelector('[data-no-project]')`;
+  check('no project: the folders animation fills the terminal area, without buttons', await page.waitFor(`!!${noProject} && ${noProject}.querySelectorAll('button').length === 0 && ${noProject}.getBoundingClientRect().width > 300`, 3000));
+  check('no project: the caption points to the switcher', (await page.evaluate(`${noProject}.textContent`)).includes('Nenhum projeto aberto'));
+  check('no project: the canvas is drawing', await page.waitFor(canvasDrawn.replaceAll('[data-empty-project]', '[data-no-project]'), 4000));
+  if (shot) {
+    await sleep(5200);
+    const { data } = await page.send('Page.captureScreenshot', { format: 'png' });
+    writeFileSync(shot.replace(/.png$/, '-no-project.png'), Buffer.from(data, 'base64'));
+  }
   check('the Alt+B hint is not shown in the sidebar (owner asked to hide it)', !(await page.evaluate(`[...document.querySelectorAll('aside kbd')].some((k) => k.textContent === 'Alt+B')`)));
 
   // Alt+B opens it with the search focused; typing filters; Enter picks — an empty project gets its first terminal.

@@ -4,6 +4,7 @@ import { Alert, Button, Spin, type MenuProps } from 'antd';
 import { accountLabelOf } from '@/components/accounts/accountLabel';
 import { ContextSizeNotice } from '@/components/terminals/ContextSizeNotice';
 import { EmptyProjectAnimation } from '@/components/terminals/EmptyProjectAnimation';
+import { NoProjectAnimation } from '@/components/terminals/NoProjectAnimation';
 import { ResumeSessionModal } from '@/components/terminals/new/ResumeSessionModal';
 import { ProjectSwitcher } from '@/components/terminals/ProjectSwitcher';
 import { DEFAULT_GRID_STYLE, type GridStyle, firstFreeSlot, initialSlotIds, slotPlacement } from '@/components/terminals/gridStyle';
@@ -900,12 +901,8 @@ export function TerminalsPage() {
     </div>
   );
 
-  const noActiveProject = (
-    <div className="flex-1 bg-bg flex flex-col items-center justify-center gap-3">
-      <p className="m-0 text-text-1 font-semibold">Nenhum projeto aberto</p>
-      <p className="m-0 text-text-2 text-[13px]">Escolhe um projeto no seletor da lateral{switcherHint ? ` (${switcherHint})` : ''}.</p>
-    </div>
-  );
+  // Decorativa, sem ação: escolher um projeto é no seletor da lateral (2026-11-28). Cobre a área toda, como a do projeto vazio.
+  const noActiveProject = <NoProjectAnimation switcherHint={switcherHint} />;
 
   // Sem botão: abrir um terminal é na lateral (2026-11-28). Cobre a área toda, incluindo os "+" dos lugares vazios.
   const emptyProject = activeProject && (

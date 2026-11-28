@@ -217,14 +217,20 @@ A elevação faz-se **por luminosidade**. A sombra só aparece em overlays.
 --wfa-ease-exit: cubic-bezier(.4,0,1,1);      /* saídas */
 ```
 
-Há duas animações contínuas: o arco "a trabalhar" e a **animação do projeto sem terminais**
+Há três animações contínuas: o arco "a trabalhar", a **animação do projeto sem terminais**
 (`components/terminals/EmptyProjectAnimation.tsx`, 2026-11-28). Esta é um canvas onde ~1000 partículas se montam,
 em ciclo, na marca, em três painéis e no prompt `>_`. É só decorativa e não tem ação: abrir um terminal faz-se na lateral.
 Lê as cores dos tokens com `getComputedStyle` (accent, accent-300, accent-500, bg), sem hex, e pausa fora de vista
 e com o separador escondido. Cobre a área de terminais inteira, incluindo os "+" dos lugares vazios da grelha.
+A terceira é a **animação de nenhum projeto aberto** (`NoProjectAnimation.tsx`, 2026-11-28), da mesma família mas com
+uma história própria. Quatro pastas em **cinzento** (`text-3`), uma moldura violeta que desliza de pasta em pasta
+como o destaque do seletor, e a escolhida, que vem para o centro e abre-se. Só o escolhido acende a violeta, e é isso
+que a distingue da do projeto vazio. Não tem molas nem explosões: cada transição é uma curva com easing, e as formas
+são geradas por comprimento de arco. Com movimento reduzido fica parada na fila, com a terceira pasta escolhida.
+Proposta escolhida em [Escolher projeto 2](https://claude.ai/artifact/ReF5T9NotPAVziue7Dthi3).
 As propostas que ficaram de fora estão em [Terminais vazios](https://claude.ai/artifact/R76exoSfjQvNV1LKEqqpZt) e
 [Terminais vazios 2](https://claude.ai/artifact/45wDoaH1nUmWVtYx4VYbVp). Com **`prefers-reduced-motion`**, não há deslizes
-nem rotação: a animação do projeto vazio mostra a marca montada e parada, o arco fica parado e os drawers aparecem por opacidade.
+nem rotação: a do projeto vazio mostra a marca montada e parada, a de nenhum projeto as pastas paradas, o arco fica parado e os drawers aparecem por opacidade.
 
 ## 8. Tema do terminal (xterm.js)
 
