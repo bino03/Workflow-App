@@ -13,7 +13,8 @@ import type { ThemeTokens } from './library.schemas.js';
  */
 
 const STEPS = [100, 200, 300, 400, 500, 600, 700, 800, 900] as const;
-const FENCE = /```([A-Za-z]*)[^\n]*\n([\s\S]*?)```/g;
+// A fence only counts at the start of a line, as in Markdown: an inline "```css" in a sentence must not open a block.
+const FENCE = /^```([A-Za-z]*)[^\n]*\n([\s\S]*?)^```/gm;
 const COMMENT = /\/\*[\s\S]*?\*\//g;
 const DECLARATION = /--([A-Za-z0-9-]+)\s*:\s*([^;{}]*);/g;
 const IMPORT_URL = /@import\s+url\(\s*['"]?([^'")\s]+)['"]?\s*\)/g;

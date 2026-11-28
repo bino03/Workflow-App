@@ -79,6 +79,11 @@ describe('parseThemeTokens', () => {
     expect(tokens?.fontImport).toBeNull();
   });
 
+  it('an inline ```css inside a sentence does not open a block', () => {
+    const text = `Declare every value in a \`\`\`css block, never in prose.\n\n${css('--d-color-bg: #fff; --d-radius-md: 4px;')}`;
+    expect(parseThemeTokens(text)).toMatchObject({ prefix: 'd', base: { bg: '#fff' }, radius: { md: '4px' } });
+  });
+
   it('a mirror value that is not a hex is ignored', () => {
     const text = `${css('--c-color-bg: #fff;')}\n\`\`\`ts\nconst t = { colorError: "token.red" };\n\`\`\`\n`;
     expect(parseThemeTokens(text)?.semantic.error).toBeNull();

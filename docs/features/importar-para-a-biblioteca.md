@@ -53,6 +53,12 @@ onde respondo. Se carregar **Descartar**, o `git status` do Workflow fica limpo 
 - **Tipos importáveis**: `skill` (de processo, ou de uma stack), `design` (tema), `stack` (qualquer camada:
   backend, frontend, platform, desktop, fullstack), e `auto` ("Não sei — decide tu": a skill do Workflow
   classifica).
+  - **Um design importado aparece com pré-visualização** na Biblioteca ([[../adr/0040-tokens-dos-designs-na-biblioteca|ADR 0040]],
+    acrescentado a 2026-11-28): a app lê as variáveis `--<prefixo>-*` declaradas em blocos ```css do `tokens.md` que o
+    `/add-new-design` escreve. Desde 2026-11-28 o `_TEMPLATE/tokens.md` e o Final Checklist da skill (no Workflow) pedem
+    todos os tokens declarados assim, incluindo escalas, `font-heading|body|mono` com o `@import` do Google Fonts e
+    `radius-sm|md|lg`. O que faltar aparece "não definido" na pré-visualização; nunca torna o design inválido. Na
+    revisão do diff, confirmar que o `tokens.md` novo os tem.
 - **Origens**: ficheiros ou uma pasta enviados pelo browser · um URL (`http`/`https`) · uma pasta local
   dentro de `ALLOWED_ROOTS` (ex. um projeto em `utad/projetos`) · uma descrição em texto.
 - **Do lado do Workflow** (repo do Workflow):
