@@ -44,6 +44,15 @@ custo (leituras e greps, sem subagentes):
    pelo [[skill-refine-idea]]).
 4. **Work log recente** — os 1-3 títulos mais recentes de `notes/whatIveDone.md`.
 5. **Specs em curso** — `docs/features/*.md` com estado 🚧 e as secções do ToDo que apontam para elas.
+6. **Restos de concluídos** — o ToDo só guarda o que falta fazer, mas o que se fecha fora desta skill
+   (numa sessão direta, ou quando "falta só o browser") tende a ficar como `- [x]`, `~~riscado~~`, um
+   bloco "✅ concluído" ou um `> Decidido` sem bullet por cima. Se houver, propor **uma vez**, antes do
+   menu, tirá-los. Cada um só sai se tiver entrada no `whatIveDone.md` (se não tiver, escreve-se
+   primeiro) e, se falta só o browser, se a pendência estiver em `notes/verificacao-browser-pendente.md`
+   (se o projeto o tiver). **Nunca tocar num `- [ ]`**: a descrição, as decisões e os ⚠️ dos itens por
+   fazer ficam intactos; um item feito em parte só se reescreve para dizer o que falta, com a confirmação
+   do utilizador. Uma secção sem `- [ ]` apaga-se inteira (o estado da frente fica no `backlog.md`).
+   Recusado → seguir sem limpar.
 
 ## Fase 1: Menu, âmbito, orçamento
 
@@ -214,7 +223,11 @@ Começar a tarefa 1.
 ## Fase 6: Bookkeeping por tarefa
 
 - **`notes/ToDo.md`** — remover a linha exata e o bloco `> Decidido` indentado por baixo dela, se
-  existir (edição pontual; os irmãos ficam).
+  existir (edição pontual; os irmãos ficam). **Remover, nunca marcar**: nada de `[x]`, riscado ou resumo
+  "✅ concluído" no lugar. O histórico é do `whatIveDone.md`, e cada linha que fica no ToDo paga-se em
+  tokens em todas as invocações. Se falta só o browser, a pendência vai para
+  `notes/verificacao-browser-pendente.md`, não fica no ToDo. Feito em parte → reescrever o bullet com só
+  o que falta. A secção ficou sem `- [ ]` → apagá-la inteira.
 - **`notes/whatIveDone.md`** — acrescentar (nunca sobrescrever):
 
   ```markdown
@@ -274,7 +287,7 @@ Perguntas em aberto da spec que bloqueiam a fase → parar e perguntar.
 - [ ] Execução sequencial com checkpoints antes/depois de cada tarefa
 - [ ] Cada tarefa testada (ou verificação registada como pendente) antes do bookkeeping
 - [ ] Final Checklist das skills invocadas fechado, incluindo documentação
-- [ ] ToDo e whatIveDone atualizados por tarefa; guia de integração apagado se o frontend fechou
+- [ ] ToDo e whatIveDone atualizados por tarefa (no ToDo o feito sai: sem `[x]` nem ✅); guia de integração apagado se o frontend fechou
 - [ ] backlog.md atualizado; learning.md se houve lição de ferramenta; workflow-feedback.md se algo herdado atrapalhou
 - [ ] Resumo + proposta de commit, sem push sem confirmação
 
