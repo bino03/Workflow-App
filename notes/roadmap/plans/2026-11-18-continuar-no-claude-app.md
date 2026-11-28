@@ -16,7 +16,8 @@
 ## Ordem confirmada
 1. [x] `opus` Backend (controlo, rota, hook, Retomar, feed, claudeArgs, testes, docs) — concluída (614/614)
 2. [x] `sonnet` Frontend (botão, escolha, cartão, estado) + browser numa instância descartável — concluída (guided-claude-app.mjs 28/28)
-3. [ ] `opus` Pôr na 7400 + verificação real no Claude app, com o dono — por começar
+3. [ ] `opus` Pôr na 7400 + verificação real no Claude app, com o dono — em curso (2026-11-23: código já com push; o dono autorizou o rebuild/reinício da 7400 por mim)
 
 ## Próximo passo
-Tarefa 3, com o dono: commit + push, reiniciar o backend da 7400 (mata os terminais — o dono escolhe o momento), uma criação real → Continuar no Claude app → pergunta, permissão aprovada **e uma recusada** no app → ver o feed (Manter aberto) e o aviso (Esconder aqui). Confirmar o formato da recusa no `.jsonl` (`permissionDecision.decision: reject`?).
+2026-11-23: a 7400 já arrancou com o build novo (`npm start`, health 200). Falta só a verificação, que é do dono.
+Tarefa 3, com o dono: (commit + push já feitos) reiniciar o backend da 7400 (mata os terminais — o dono escolhe o momento), uma criação real → Continuar no Claude app → pergunta, permissão aprovada **e uma recusada** no app → ver o feed (Manter aberto) e o aviso (Esconder aqui). Confirmar o formato da recusa no `.jsonl` (`permissionDecision.decision: reject`?).

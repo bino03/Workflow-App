@@ -328,7 +328,7 @@ e é "muito resumida", em dois sítios:
   lateral (60 s, quota) é grosso demais para segundos, e o do `AppRunControl` é privado dele, por isso o hook é novo.
 - **Nome do modelo** (`shortModel`): tira o prefixo `claude-` e o sufixo de data `-AAAAMMDD`, o resto fica como vem
   ("claude-haiku-5-5" → "haiku-5-5", "claude-haiku-4-5-20251001" → "haiku-4-5"). Sem tabela de modelos para manter.
-- Sem `lastAction` (fica para um item futuro, com backend novo).
+- **`lastAction`** (2026-11-25, [[../adr/0039-acao-ao-vivo-dos-agentes]]): o que cada agente a correr está a fazer, de ~1,5 em ~1,5 s. O hook grava o `transcript_path` no `.start.json`; o backend lê só os últimos 64 KB de `<transcript>/subagents/agent-<id>.jsonl` (o `SubagentStart` não traz o caminho do subagente — mediu-se no spike `backend/scripts/agent-action-spike.ts`), fica com o último `tool_use` e mostra a ferramenta + o nome do ficheiro/padrão (Bash sem comando), em memória, nunca em disco. Só corre com o canal de eventos aberto e agentes a correr.
 - Visto com o `claude` real (Explore + haiku, pelo terminal da instância descartável): `model` e `description` vêm preenchidos
   (`"claude-haiku-5-5"`, e a descrição que o próprio Claude escolhe, **na língua dele** — pode vir em inglês mesmo com o prompt em português).
   Cenário: `scripts/verify/terminal-agents.mjs`.

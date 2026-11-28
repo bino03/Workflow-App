@@ -45,6 +45,8 @@ export type TerminalAgent = {
   status: 'running' | 'done';
   startedAt: string;
   endedAt: string | null;
+  /** O que está a fazer agora, ex. "Read app.ts" (ADR 0039): ferramenta + alvo curto, ≤ 60; null se terminou ou ainda não se sabe. */
+  lastAction: string | null;
 };
 
 /** A trabalhar · Precisa de ti (permissão/pergunta) · À tua espera (acabou o turno, ou acabado de abrir). */

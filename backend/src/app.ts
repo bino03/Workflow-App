@@ -49,6 +49,7 @@ import { ProjectTasksService } from './projectTasks/projectTasksService.js';
 import { branchesRoutes } from './terminals/branches.routes.js';
 import { eventsGateway } from './terminals/events.gateway.js';
 import { SessionStateWatcher } from './terminals/sessionStateWatcher.js';
+import { AgentActivity } from './terminals/agentActivity.js';
 import { TerminalEvents } from './terminals/terminalEvents.js';
 import { AccountDirs } from './accounts/accountDirs.js';
 import { accountsRoutes } from './accounts/accounts.routes.js';
@@ -205,9 +206,11 @@ export async function buildApp({
 
   // The accounts and the terminals need each other: the terminals reach the accounts directly, the accounts reach
   // the terminals through a function (only called after both exist).
+  const accountDirs = AccountDirs.fromConfig(config);
+  const sessionStateStore = new SessionStateStore(config.dataDir);
   const accountsService = new AccountsService({
     stateStore,
-    dirs: AccountDirs.fromConfig(config),
+    dirs: accountDirs,
     dataDir: config.dataDir,
     defaultCwd: config.terminals.defaultCwd,
     terminals: () => terminalsService,
@@ -220,7 +223,7 @@ export async function buildApp({
     // Every claude gets the status line that keeps the quota in DATA_DIR/usage.json (ADR 0012), plus the session
     // hooks, which only write for a normal terminal — the one launched with WFA_TERMINAL_ID (ADR 0031).
     settingsPath: (writeSessionHook(config.dataDir), writeUsageFiles(config.dataDir, sessionStateHooks(config.dataDir))),
-    sessionState: new SessionStateStore(config.dataDir),
+    sessionState: sessionStateStore,
     // An import's hidden terminal: the same status line plus the hooks it is followed by (ADR 0019).
     importSettingsPath: writeImportFiles(config.dataDir),
     // A guided session's hidden terminal: the status line, blocking hooks and two narrow permissions (ADR 0020);
@@ -275,8 +278,22 @@ export async function buildApp({
   await app.register(terminalsGateway, { terminalManager, sessionStore: sessions });
   // ADR 0038: the session state of every visible terminal, pushed when a hook writes it.
   const terminalEvents = new TerminalEvents({ watcher: sessionStateWatcher, view: (id) => terminalsService.get(id) });
-  app.addHook('onReady', async () => terminalEvents.start());
-  app.addHook('onClose', async () => terminalEvents.stop());
+  // ADR 0039: the last action of each running agent, read from the end of its subagent file while somebody listens.
+  const agentActivity = new AgentActivity({
+    roots: accountDirs.roots(),
+    running: () => sessionStateStore.runningAgentFiles(),
+    setAction: (terminalId, agentId, action) => sessionStateStore.setAction(terminalId, agentId, action),
+    onChange: (terminalId) => terminalEvents.touch(terminalId),
+    shouldRun: () => terminalEvents.hasListeners(),
+  });
+  app.addHook('onReady', async () => {
+    terminalEvents.start();
+    agentActivity.start();
+  });
+  app.addHook('onClose', async () => {
+    agentActivity.stop();
+    terminalEvents.stop();
+  });
   await app.register(eventsGateway, { terminalEvents, sessionStore: sessions });
   await app.register(usageRoutes, { dataDir: config.dataDir, activeAccountId: () => accountsService.activeAccountId() });
   await app.register(sessionsRoutes, { sessions: sessionsReader, stateStore, terminalsService, allowedRoots: config.terminals.allowedRoots });

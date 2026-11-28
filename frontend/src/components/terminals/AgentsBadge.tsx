@@ -4,7 +4,10 @@ import type { TerminalAgent } from '@/types/terminal';
 import { StateIcon } from './StateIcon';
 import { ACTIVITY_META, agentTitle, formatElapsed, shortModel } from './terminalDisplay';
 
-/** A lista curta do popover: uma linha por agente a correr — ícone · descrição (ou tipo) · tipo · modelo · duração. */
+/**
+ * A lista curta do popover: uma linha por agente a correr — ícone · descrição (ou tipo) com, por baixo, o que está a fazer
+ * agora (`lastAction`, ADR 0039) · tipo · modelo · duração.
+ */
 function AgentsList({ agents }: { agents: TerminalAgent[] }) {
   // Só é montada com o popover aberto: o relógio só corre enquanto alguém a vê.
   const now = useNow(true);
@@ -16,10 +19,17 @@ function AgentsList({ agents }: { agents: TerminalAgent[] }) {
         return (
           <li key={agent.id} className="flex items-center gap-2 text-[12.5px] text-text-1" data-agent-row={agent.id}>
             <StateIcon icon={ACTIVITY_META.working.icon} title="A correr" slot />
-            <span className="flex-1 min-w-0 truncate" data-agent-title>
-              {agentTitle(agent)}
+            <span className="flex-1 min-w-0 flex flex-col">
+              <span className="truncate" data-agent-title>
+                {agentTitle(agent)}
+              </span>
+              {agent.lastAction && (
+                <span className="truncate font-mono text-[10.5px] text-text-3" data-agent-action title={agent.lastAction}>
+                  {agent.lastAction}
+                </span>
+              )}
             </span>
-                        {kind.length > 0 && (
+            {kind.length > 0 && (
               <span className="flex-none font-mono text-[10.5px] text-text-3" data-agent-kind>
                 {kind.join(' · ')}
               </span>

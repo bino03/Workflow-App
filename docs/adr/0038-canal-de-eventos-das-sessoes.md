@@ -8,7 +8,7 @@ data: 2026-11-23
 
 **Data**: 2026-11-23 · **Estado**: `aceite` · **Decidido com**: o dono, no `/implement-todo` de 2026-11-23 (plano
 `2026-11-23-ws-eventos-das-sessoes`). **Altera** [[0031-estado-das-sessoes-por-hooks]] (o "sem canal de eventos";
-a latência deixa de ser a da sondagem). **Cumpre** [[0004-exposicao-e-modelo-de-ameaca]] (sessão + `Origin`).
+a latência deixa de ser a da sondagem). **Alterado por** [[0039-acao-ao-vivo-dos-agentes]] (2026-11-25: `agents[]` ganha `lastAction`). **Cumpre** [[0004-exposicao-e-modelo-de-ameaca]] (sessão + `Origin`).
 
 ## Contexto
 

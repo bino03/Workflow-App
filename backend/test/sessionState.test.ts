@@ -134,8 +134,8 @@ describe('session-hook.cjs — agents (ADR 0031 points 5-6)', () => {
     runHook(startOf(BG));
     runHook(launchOf(BG, 'spike background', 'claude-haiku-5-5'));
     expect(store.agents(TERMINAL)).toEqual([
-      { id: FG, description: 'spike foreground', type: 'general-purpose', model: 'claude-opus-5-5', status: 'running', startedAt: expect.any(String), endedAt: null },
-      { id: BG, description: 'spike background', type: 'general-purpose', model: 'claude-haiku-5-5', status: 'running', startedAt: expect.any(String), endedAt: null },
+      { id: FG, description: 'spike foreground', type: 'general-purpose', model: 'claude-opus-5-5', status: 'running', startedAt: expect.any(String), endedAt: null, lastAction: null },
+      { id: BG, description: 'spike background', type: 'general-purpose', model: 'claude-haiku-5-5', status: 'running', startedAt: expect.any(String), endedAt: null, lastAction: null },
     ]);
     runHook(stopOf(BG));
     expect(store.agents(TERMINAL).map((a) => [a.id, a.status, a.endedAt !== null])).toEqual([[FG, 'running', false], [BG, 'done', true]]);
@@ -165,6 +165,31 @@ describe('session-hook.cjs — agents (ADR 0031 points 5-6)', () => {
     runHook(stopOf('semstart1'));
     expect(store.agents(TERMINAL)).toEqual([]);
     expect(store.agents('not-a-uuid')).toEqual([]);
+  });
+
+  it('keeps the session transcript path at SubagentStart, and the last action only in memory (ADR 0039)', () => {
+    const store = new SessionStateStore(dataDir);
+    const transcript = join(dataDir, 'projects', 'p', `${SESSION}.jsonl`);
+    runHook({ ...startOf(FG), transcript_path: transcript });
+    runHook(startOf(BG)); // no transcript_path: nothing to read
+    expect(store.runningAgentFiles()).toEqual([{ terminalId: TERMINAL, agentId: FG, transcript }]);
+
+    expect(store.setAction(TERMINAL, FG, 'Read app.ts')).toBe(true);
+    expect(store.setAction(TERMINAL, FG, 'Read app.ts')).toBe(false);
+    expect(store.setAction(TERMINAL, FG, null)).toBe(false); // a read that found nothing keeps the last one
+    expect(store.agents(TERMINAL).find((a) => a.id === FG)?.lastAction).toBe('Read app.ts');
+    expect(store.agents(TERMINAL).find((a) => a.id === BG)?.lastAction).toBeNull();
+    // Never on disk: no file of the terminal mentions it.
+    const agentsDir = join(dataDir, SESSION_STATE_FILES.dir, TERMINAL, 'agents');
+    for (const name of readdirSync(agentsDir)) expect(readFileSync(join(agentsDir, name), 'utf8')).not.toContain('Read app.ts');
+
+    // Done: no action, and the poller no longer lists it.
+    runHook(stopOf(FG));
+    expect(store.agents(TERMINAL).find((a) => a.id === FG)?.lastAction).toBeNull();
+    expect(store.runningAgentFiles()).toEqual([]);
+    expect(store.setAction(TERMINAL, FG, 'Read app.ts')).toBe(true); // forgotten by the listing above
+    store.clear(TERMINAL);
+    expect(store.agents(TERMINAL)).toEqual([]);
   });
 });
 
@@ -280,7 +305,7 @@ describe('TerminalsService activity (ADR 0031)', () => {
     mkdirSync(agents, { recursive: true });
     writeFileSync(join(agents, 'a1.start.json'), JSON.stringify({ type: 'Explore', at: '2026-11-13T10:00:00.000Z' }));
     expect(service.get(view.id)!.agents).toEqual([
-      { id: 'a1', description: null, type: 'Explore', model: null, status: 'running', startedAt: '2026-11-13T10:00:00.000Z', endedAt: null },
+      { id: 'a1', description: null, type: 'Explore', model: null, status: 'running', startedAt: '2026-11-13T10:00:00.000Z', endedAt: null, lastAction: null },
     ]);
   });
 

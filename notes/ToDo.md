@@ -6,35 +6,6 @@ Usa `/implement-todo` para analisar, priorizar e implementar os itens daqui.
 
 ---
 
-## Redesign — moldura tipo IDE
-
-Feito a 2026-11-21 ([[../docs/adr/0036-moldura-tipo-ide-e-seletor-de-projeto|ADR 0036]], ver [[whatIveDone]]):
-barra de título de 32 px, marca "Em paralelo", lateral do projeto ativo, seletor de projeto com `Alt+B`; grelha densa com o branch no cabeçalho do painel. Canvas
-do Claude Design: https://claude.ai/artifact/R3oG66QvDxj6TRqQu6wkNk. Plano (concluído): [[roadmap/plans/archive/2026-11-21-moldura-tipo-ide]]. As tarefas por projeto (fase 4, [[../docs/adr/0037-tarefas-por-projeto|ADR 0037]]) ficaram feitas a 2026-11-21.
-
-O que ficou por copiar da proposta C (o dono encontrou-o a 2026-11-21) também está feito: [[roadmap/plans/archive/2026-11-21-fidelidade-proposta-c]]. Não falta nada.
-
-
----
-
-## Fundação
-
-Semeado pelo Workflow a 2026-09-27. A ordem importa: sem a fundação, as skills não têm onde agarrar.
-
-### Backend — `node-fastify` (📋)
-
-### Frontend — `react-vite-antd` (✅)
-
----
-
-## Modelo de dados
-
-Do `/design-database` de 2026-09-28 — **sem base de dados**, um `state.json` ([[../docs/database|database]],
-[[../docs/adr/0009-estado-em-ficheiro-json|ADR 0009]]). O `StateStore` está feito; o resto (Terminais guardados, Pastas) vai na
-spec Terminais, em baixo.
-
----
-
 ## MVP — a detalhar
 
 Da entrevista. ⚠️ = ainda por especificar — o `/implement-todo` pergunta os detalhes (ou `/plan-feature`,
@@ -45,13 +16,6 @@ quando levar várias sessões).
 - [ ] Spec [[../docs/features/upwork|Upwork]] (11 passos, **10 feitos — 2026-10-26**; falta o 11, comigo: uma candidatura real) — secção **Upwork**: colo um anúncio e uma skill nova do Workflow (`/upwork-proposal`, sessão guiada) gera análise "vale a pena?", carta, respostas de triagem, plano técnico e perguntas ao cliente; a candidatura fica com estado (enviada → entrevista → oferta → ganha/perdida), a mesma conversa ajuda nas mensagens do cliente, e **só quando ganha** passa a projeto pelo `/create` guiado. A app nunca toca na Upwork (ToS). Começa pelos ADRs (app 0022, Workflow 0012). `/implement-todo` → "Implementar a partir de uma spec". (pedido direto do dono, 2026-10-26)
 
 - [ ] `opus` "Continuar no Claude app" — **pôr na 7400 e verificar a sério, comigo**: reinicia o backend e mata os terminais (combinar o momento). Criação real → botão → a sessão no Claude app → pergunta com opções e permissão respondidas lá (e uma **recusa**, para ver o formato) → a página mostra-as no feed ("Manter aberto") ou só o aviso ("Esconder aqui").
-
----
-
-## Terminais
-
-- [ ] `opus` Estado das sessões em tempo real, por WebSocket de eventos — hoje o estado (`activity`, `agents`) chega com até 10 s de atraso porque o `useTerminals` sonda `GET /api/terminals`; os hooks já dão o evento na hora ao backend. Um WS de eventos (sessão + `Origin` como o dos terminais, [[../docs/adr/0004-exposicao-e-modelo-de-ameaca|ADR 0004]]) empurra a mudança quando um hook chega; a sondagem fica como rede (ex.: 60 s) e para religar. ADR novo — substitui o "sem canal de eventos" do [[../docs/adr/0031-estado-das-sessoes-por-hooks|ADR 0031]]. Reinicia a 7400 (combinar). Custo no PC desprezável (uma ligação parada por separador, mensagens só por evento). Depois dos ícones e dos agentes. (pedido direto do dono, 2026-11-22)
-- [ ] `opus` Ação ao vivo de cada agente (`lastAction`, do `.jsonl` de cada subagente) — backend novo; o [[../docs/adr/0031-estado-das-sessoes-por-hooks|ADR 0031]] proíbe guardar prompts, decidir o que se lê e mostra. Depois da UI dos agentes. (era a "fase 2" do pedido de 2026-11-13)
 
 ---
 
@@ -70,3 +34,8 @@ quando levar várias sessões).
   `sonnet` (sabe-se o quê, onde e como se verifica). Abre a sessão no modelo dos itens que vais fazer;
   um item sem tier recebe-o do `/implement-todo` depois da investigação. Critérios em
   [[ai-workflow]] → "Tiers de modelo"
+- **O feito sai daqui no mesmo momento**: apaga-se o bullet (e o `> Decidido` por baixo) e escreve-se a
+  entrada em [[whatIveDone]]. Nada de `[x]`, `~~riscado~~` ou blocos "✅ concluído": cada linha daqui é
+  lida em todas as invocações. Se falta só o browser, a pendência vai para o ficheiro de verificação
+  pendente, não fica aqui
+- Item feito em parte: reescreve-se para dizer só o que falta. Uma secção sem itens por fazer apaga-se

@@ -240,3 +240,9 @@ Os terminais foram verificados (`session-state-icons.mjs` 46/46, mais os cenári
 - [x] **Candidatura Upwork** à espera do dono: a faixa diz "O Claude precisa de ti na conversa". Numa sessão em `waiting-text`, a tag é "À tua espera" com losango **vazio**.
 
 Feito a 2026-11-22: `scripts/verify/guided-state-labels.mjs` passou 14/14 nas 3 corridas, cada uma numa instância nova. A importação, a candidatura e a sessão guiada foram simuladas, e a prova é feita pelo DOM.
+
+## 2026-11-25 — `lastAction` dos agentes (ADR 0039)
+
+Provado na instância descartável com um `.jsonl` de subagente no formato medido (`scripts/verify/agent-action.mjs`, 13/13). Não provado com um `claude` real através da app inteira, porque a instância não tem login:
+
+- [ ] Na 7400, depois do próximo arranque: num terminal normal pedir ao Claude para lançar um agente que use ferramentas (ex.: um Explore a ler vários ficheiros) → a sublinha e o popover mostram "Read x.ts" / "Grep …" a mudar, sem nunca mostrar um comando Bash; ao acabar a ação some. Se não aparecer nada, ver se o formato do `.jsonl` mudou (`backend/scripts/agent-action-spike.ts`).

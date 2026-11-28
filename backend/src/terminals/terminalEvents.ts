@@ -48,10 +48,24 @@ export class TerminalEvents {
     return () => this.listeners.delete(listener);
   }
 
+  /** Whether anybody is connected (the agents' poller of ADR 0039 only runs then). */
+  hasListeners(): boolean {
+    return this.listeners.size > 0;
+  }
+
+  /** A terminal's agents changed without a file doing it (ADR 0039's last action): same wait, same re-read. */
+  touch(terminalId: string): void {
+    this.schedule(terminalId);
+  }
+
   private onChange({ terminalId, path }: SessionStateChange): void {
     // state.json and the agents' files; push.json and the tmp files of the atomic writes are not session state.
     const counts = path === SESSION_STATE_FILES.state || (path.startsWith('agents/') && path.endsWith('.json'));
     if (!counts) return;
+    this.schedule(terminalId);
+  }
+
+  private schedule(terminalId: string): void {
     clearTimeout(this.timers.get(terminalId));
     this.timers.set(
       terminalId,

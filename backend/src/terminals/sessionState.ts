@@ -28,7 +28,8 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
  * Runs inside Claude Code at every hook of a normal terminal. It must never fail, never be slow, never print and
  * never decide: output can hold the turn or answer a permission. Without a UUID in WFA_TERMINAL_ID (a login, an
  * app run, a claude started by hand) it does nothing. Only the event, the activity and the time are kept — and, for
- * agents, the id, type, model and a cut description; never a prompt, a message or a tool input otherwise. A Bash
+ * agents, the id, type, model, a cut description and — at SubagentStart — the path of the session's transcript (a path, never
+ * its content: ADR 0039 derives the subagent's file from it); never a prompt, a message or a tool input otherwise. A Bash
  * command is only tested against PUSH (ADR 0035): a push or a merge leaves `push.json` = `{at}`, nothing of the command.
  *
  * Mapping (ADR 0031 point 3): SessionStart/Stop → waiting · UserPromptSubmit/PostToolUse → working ·
@@ -93,7 +94,7 @@ function recordAgent(data, dir, at) {
     writeAtomic(path.join(agents, agentId + '.' + kind + '.json'), JSON.stringify({ ...body, at }));
   };
   const event = data.hook_event_name;
-  if (event === 'SubagentStart') put(data.agent_id, 'start', { type: text(data.agent_type, 80) });
+  if (event === 'SubagentStart') put(data.agent_id, 'start', { type: text(data.agent_type, 80), transcript: text(data.transcript_path, 1000) });
   else if (event === 'SubagentStop') put(data.agent_id, 'stop', {});
   else if (event === 'PostToolUse' && AGENT_TOOLS.has(data.tool_name) && data.tool_response) {
     const input = data.tool_input || {};
@@ -163,7 +164,12 @@ export type TerminalAgent = {
   status: 'running' | 'done';
   startedAt: string;
   endedAt: string | null;
+  /** What it is doing now, e.g. "Read app.ts" (ADR 0039): from memory, null once done or when unknown. Never stored. */
+  lastAction: string | null;
 };
+
+/** A running agent whose subagent file may be read (ADR 0039). */
+export type RunningAgentFile = { terminalId: string; agentId: string; transcript: string };
 
 const MAX_AGENTS = 50;
 
@@ -185,6 +191,9 @@ export function writeSessionHook(dataDir: string): void {
 
 /** Reads and clears what the hook wrote. Never throws. */
 export class SessionStateStore {
+  /** "<terminal id>/<agent id>" → its last action (ADR 0039). Memory only: a restart forgets it, the next poll rebuilds it. */
+  private readonly actions = new Map<string, string>();
+
   constructor(private readonly dataDir: string) {}
 
   private dir(terminalId: string): string | null {
@@ -233,15 +242,61 @@ export class SessionStateStore {
         status: stop ? 'done' : 'running',
         startedAt,
         endedAt: str(stop?.at),
+        lastAction: stop ? null : (this.actions.get(`${terminalId.toLowerCase()}/${id}`) ?? null),
       });
     }
     return agents.sort((a, b) => a.startedAt.localeCompare(b.startedAt) || a.id.localeCompare(b.id)).slice(-MAX_AGENTS);
+  }
+
+  /**
+   * The agents with a start file and no stop file, with the transcript path the hook kept (ADR 0039) — what the poller
+   * reads. Also forgets the action of every agent that is no longer running. Never throws.
+   */
+  runningAgentFiles(): RunningAgentFile[] {
+    const root = join(this.dataDir, SESSION_STATE_FILES.dir);
+    const running: RunningAgentFile[] = [];
+    let terminals: string[] = [];
+    try {
+      terminals = readdirSync(root);
+    } catch {
+      // No session state yet.
+    }
+    for (const terminalId of terminals) {
+      if (!UUID.test(terminalId)) continue;
+      const agentsDir = join(root, terminalId, 'agents');
+      let names: string[];
+      try {
+        names = readdirSync(agentsDir);
+      } catch {
+        continue;
+      }
+      const stopped = new Set(names.filter((n) => n.endsWith('.stop.json')).map((n) => n.slice(0, -'.stop.json'.length)));
+      for (const name of names) {
+        const agentId = /^([A-Za-z0-9_-]{1,64})\.start\.json$/.exec(name)?.[1];
+        if (!agentId || stopped.has(agentId)) continue;
+        const transcript = str(readJson(join(agentsDir, name))?.transcript);
+        if (transcript) running.push({ terminalId, agentId, transcript });
+      }
+    }
+    const alive = new Set(running.map((r) => `${r.terminalId}/${r.agentId}`));
+    for (const key of this.actions.keys()) if (!alive.has(key)) this.actions.delete(key);
+    return running;
+  }
+
+  /** Sets a running agent's last action; null keeps the previous one (a read that found nothing must not blink). True when it changed. */
+  setAction(terminalId: string, agentId: string, action: string | null): boolean {
+    if (action === null) return false;
+    const key = `${terminalId.toLowerCase()}/${agentId}`;
+    if (this.actions.get(key) === action) return false;
+    this.actions.set(key, action);
+    return true;
   }
 
   /** Before a launch (an old run's events must not show) and when the terminal goes away. */
   clear(terminalId: string): void {
     const dir = this.dir(terminalId);
     if (!dir) return;
+    for (const key of this.actions.keys()) if (key.startsWith(`${terminalId.toLowerCase()}/`)) this.actions.delete(key);
     try {
       rmSync(dir, { recursive: true, force: true });
     } catch {

@@ -53,6 +53,27 @@ describe('TerminalEvents (ADR 0038)', () => {
     events.stop();
   });
 
+  it('touch() re-reads a terminal like a file change, so a new lastAction goes out once (ADR 0039)', async () => {
+    const agent = { id: 'a1', description: null, type: null, model: null, status: 'running' as const, startedAt: 't', endedAt: null };
+    const views: Record<string, Partial<TerminalView>> = { [ID]: { activity: 'working', agents: [{ ...agent, lastAction: null }] } };
+    const { events, sent } = setup(views);
+    expect(events.hasListeners()).toBe(true);
+    events.touch(ID);
+    events.touch(ID);
+    await pause(80);
+    expect(sent).toHaveLength(1);
+
+    views[ID] = { activity: 'working', agents: [{ ...agent, lastAction: 'Read app.ts' }] };
+    events.touch(ID);
+    await pause(80);
+    expect(sent).toHaveLength(2);
+    expect(sent[1]?.agents[0]?.lastAction).toBe('Read app.ts');
+    events.touch(ID); // nothing changed
+    await pause(80);
+    expect(sent).toHaveLength(2);
+    events.stop();
+  });
+
   it('ignores push.json, tmp files, hidden, non-normal and unknown terminals', async () => {
     const hidden = '0b9e3c1d-2a4f-4e5b-8c6d-7e8f9a0b1c2d';
     const login = 'a5c1e2d3-0000-4000-8000-000000000000';

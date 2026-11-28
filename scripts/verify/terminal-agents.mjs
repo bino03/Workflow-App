@@ -29,7 +29,7 @@ const text = (el) => `${el}.textContent.replace(/\\s+/g, ' ').trim()`;
 
 // ── The fake list: the real one, with the agents chosen per scenario step ──
 const ago = (ms) => new Date(Date.now() - ms).toISOString();
-const agent = (id, status, o = {}) => ({ id, description: null, type: null, model: null, status, startedAt: ago(40_000), endedAt: status === 'done' ? ago(1000) : null, ...o });
+const agent = (id, status, o = {}) => ({ id, description: null, type: null, model: null, status, startedAt: ago(40_000), endedAt: status === 'done' ? ago(1000) : null, lastAction: null, ...o });
 let listed = [];
 let agents = {};
 const json = (value) => Buffer.from(JSON.stringify(value)).toString('base64');
@@ -155,6 +155,22 @@ try {
   const s2 = await page.evaluate(`({ n: ${subs(a2.id)}.length, more: ${item(a2.id)}.parentElement.querySelector('[data-agent-more]')?.textContent.replace(/\\s+/g, '') })`);
   check('sidebar A2 (5 running): 3 sub-lines + "+2"', s2.n === 3 && s2.more === '└+2', JSON.stringify(s2));
   check('A3 (only done) and A4 (none): no sub-line', await page.evaluate(`${subs(a3.id)}.length === 0 && ${subs(a4.id)}.length === 0 && !${item(a3.id)}.parentElement.querySelector('[data-agent-sublines]')`));
+
+  // ── 2b. The live action (ADR 0039): shown under the title in the list, after it in the sub-line, absent when null ──
+  const withAction = SET.a1();
+  withAction[0].lastAction = 'Read terminalManager.ts';
+  withAction[2].lastAction = 'Bash';
+  await load({ map: { [a1.id]: withAction } });
+  await hover(badge(a1.id));
+  await page.waitFor(popoverOpen, 3000);
+  const actionRows = await page.evaluate(`${popRows}.map((r) => ({ id: r.dataset.agentRow, title: r.querySelector('[data-agent-title]').textContent, action: r.querySelector('[data-agent-action]')?.textContent ?? null, below: !!r.querySelector('[data-agent-action]') && r.querySelector('[data-agent-action]').getBoundingClientRect().top >= r.querySelector('[data-agent-title]').getBoundingClientRect().bottom - 1, mono: !!r.querySelector('[data-agent-action]') && getComputedStyle(r.querySelector('[data-agent-action]')).fontFamily.toLowerCase().includes('mono') }))`);
+  check('list: the action is under the title, in mono, only for the agents that have one', actionRows[0].action === 'Read terminalManager.ts' && actionRows[0].below && actionRows[0].mono && actionRows[1].action === null && actionRows[2].action === 'Bash', JSON.stringify(actionRows));
+  check('list: the title is unchanged by the action', actionRows[0].title === 'Contar ficheiros' && actionRows[2].title === 'Rever o plano', JSON.stringify(actionRows.map((r) => r.title)));
+  await closePopover();
+  const actionSubs = await page.evaluate(`${subs(a1.id)}.map((s) => ({ text: s.querySelector('.truncate').textContent.replace(/ {2,}/g, ' ').trim(), action: s.querySelector('[data-agent-action]')?.textContent.trim() ?? null, title: s.title, clipped: s.querySelector('.truncate').scrollWidth > s.querySelector('.truncate').clientWidth }))`);
+  check('sub-lines: "title action" on the same line; no action → just the title', actionSubs[0].text === 'Contar ficheiros Read terminalManager.ts' && actionSubs[0].action === 'Read terminalManager.ts' && actionSubs[1].text === 'general-purpose' && actionSubs[1].action === null && actionSubs[2].action === 'Bash', JSON.stringify(actionSubs));
+  check('sub-line tooltip carries the action too', actionSubs[0].title === 'Explore · haiku-4-5 · Read terminalManager.ts' && actionSubs[1].title === 'general-purpose', JSON.stringify(actionSubs.map((x) => x.title)));
+  check('sub-line keeps its 20 px height with the action', await page.evaluate(`${subs(a1.id)}.every((s) => s.offsetHeight === 20)`));
 
   // ── 3. The agents finish: badge and sub-lines go away on the next re-read ──
   // Live changes come over the events socket (ADR 0038, session-events.mjs), which this faked GET cannot drive; the

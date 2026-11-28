@@ -10,7 +10,8 @@ data: 2026-11-13
 `/implement-todo` de 2026-11-13 (plano `2026-11-13-terminais-estados-grelha-stop`). **Altera**
 [[0012-argumentos-do-claude-e-status-line]] (o `claude-settings.json` deixa de ter só `statusLine`).
 **Alterado por** [[0038-canal-de-eventos-das-sessoes]] (2026-11-23): passa a haver canal de eventos — o "sem canal
-de eventos" e a latência "até 10 s" deixam de valer.
+de eventos" e a latência "até 10 s" deixam de valer. **Alterado por** [[0039-acao-ao-vivo-dos-agentes]]
+(2026-11-25): o ponto 7 ("sem ler transcripts") e a opção D abrem uma exceção — só o fim do `.jsonl` de cada subagente a correr.
 
 ## Contexto
 

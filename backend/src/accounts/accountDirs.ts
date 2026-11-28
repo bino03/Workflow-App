@@ -62,6 +62,11 @@ export class AccountDirs {
     });
   }
 
+  /** Every Claude config folder there can be: the primary's and the one that holds the extra accounts (ADR 0039 reads under these). */
+  roots(): string[] {
+    return [this.options.primaryDir, this.options.accountsDir];
+  }
+
   /** The config dir of an account. An extra id that is not a UUID never reaches a path: ACCOUNT_001. */
   dirOf(id: AccountId): string {
     if (id === 'primary') return this.options.primaryDir;
