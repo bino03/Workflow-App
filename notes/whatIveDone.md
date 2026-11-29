@@ -1257,3 +1257,10 @@ Guardar o verbatim importa: vários bullets são vagos, e o log preserva o que f
 - Verificado: `library-theme-preview.mjs` 33/33. As 11 verificações novas cobrem o alternador, um card por design, o mini-ecrã pintado, o rodapé sem descrição, o card sem tokens, o clique e o Enter a abrirem o drawer, a marca do aberto, a escolha a sobreviver a um reload, o regresso à tabela e o alternador só nos Designs. `tsc -b` e ESLint limpos.
 - Files: `frontend/src/components/library/ThemeCardGrid.tsx` (novo), `ThemePreview.tsx`, `frontend/src/pages/LibraryPage.tsx`, `frontend/src/index.css` (`.theme-card`), `scripts/verify/library-theme-preview.mjs`, `docs/skills/references/design/drawers-and-modals.md`, `docs/code-map.md`
 - Item original do ToDo: — (pedido direto: "outro tipo em cards, onde o que dá prioridade não é descrições… é aquela preview que aparece no drawer")
+
+## 2026-11-29 — O pre-commit volta a avisar quando o `cwdPolicy` muda
+
+- A regex do aviso de segurança (`.githooks/pre-commit:29`) procurava `terminals/cwdPolicy`, mas o ficheiro está em `backend/src/folders/cwdPolicy.ts`, por isso o aviso nunca disparava. Passou a `folders/cwdPolicy`.
+- Verificado com `sh -n` e com a regex contra os quatro caminhos: avisa para `folders/cwdPolicy`, `terminals/spawnClaude` e `common/authGuard`.
+- Files: `.githooks/pre-commit`
+- Item original do ToDo: "O aviso de segurança do pre-commit nunca dispara para o `cwdPolicy` (achado pelo `/harvest-project` do Workflow, 2026-11-12)"

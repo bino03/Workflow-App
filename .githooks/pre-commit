@@ -26,7 +26,7 @@ fi
 if echo "$staged" | grep -qE "^$BACKEND/src/config\.ts$"; then
   warn "Configuração do ambiente mudou → atualizar docs/environment.md e backend/.env.example."
 fi
-if echo "$staged" | grep -qE "^$BACKEND/src/(terminals/spawnClaude|terminals/cwdPolicy|common/authGuard)\.ts$"; then
+if echo "$staged" | grep -qE "^$BACKEND/src/(terminals/spawnClaude|folders/cwdPolicy|common/authGuard)\.ts$"; then
   warn "Código de segurança mudou (spawn/pastas/auth) → confirmar docs/security.md e o ADR 0004."
 fi
 if echo "$staged" | grep -qE "^$BACKEND/src/common/errors\.ts$"; then
