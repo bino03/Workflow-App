@@ -25,6 +25,12 @@ cada uma.
   concordam, o bug é quase sempre a lista que não recarrega.
 - **Escrever na BD só dentro de dados de teste marcados** (uma entidade `is_test`, criada para a
   verificação e apagada no fim, pela ordem certa das FKs). Leitura de dados reais é livre.
+- **Nunca alterar nem apagar o que já existe**, mesmo o que parece lixo de teste ("teste", "asdf") e
+  mesmo numa BD de ensaio, porque pode ser de outra pessoa. Só se criam registos novos e isolados.
+  Anota-se o ID de cada um e no fim apagam-se **só esses**. O que só se consegue mostrar editando dados
+  existentes fica por mostrar. Já aconteceu: para os ecrãs ficarem apresentáveis, apagaram-se os dados
+  de teste antigos de uma conta e renomearam-se registos de outra. Houve autorização, mas ninguém sabia
+  de quem eram.
 - **Quando a sessão não consegue abrir o browser**, a verificação **adia-se, não se dispensa**:
   regista-se em `notes/verificacao-browser-pendente.md` e marca-se "não verificado no browser" no
   plano e no work log. Uma passagem em lote depois é mais barata do que uma ida por feature.
