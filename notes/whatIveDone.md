@@ -1264,3 +1264,11 @@ Guardar o verbatim importa: vários bullets são vagos, e o log preserva o que f
 - Verificado com `sh -n` e com a regex contra os quatro caminhos: avisa para `folders/cwdPolicy`, `terminals/spawnClaude` e `common/authGuard`.
 - Files: `.githooks/pre-commit`
 - Item original do ToDo: "O aviso de segurança do pre-commit nunca dispara para o `cwdPolicy` (achado pelo `/harvest-project` do Workflow, 2026-11-12)"
+
+## 2026-11-29 — Atualizado do Workflow `83036f2` → `106379a`
+
+- `/upgrade-project` (feito no Workflow): entra no `testing-and-verification` a regra "nunca alterar nem apagar o que já existe". Ver [[../docs/provenance]] → "Atualizações do Workflow".
+
+## 2026-11-29 — Convenções do backend alinhadas com a stack `node-fastify` (Workflow `8d26179`)
+
+- O `backend-conventions.md` deixa o aviso 🚧 de stack criada na hora e ganha a guarda fechada por omissão e quatro armadilhas da stack, confirmadas no código: caminhos em ESM, `wildcard: true`, `onInit` do `injectWS` e TS2769. O `commands.md` e o `architecture.md` passam de 📋 a 🟡. O que ficou de fora está em [[../docs/provenance]] → "Atualizações do Workflow".

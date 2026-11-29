@@ -1,8 +1,8 @@
 # ⚙️ Convenções do backend — Node + TypeScript + Fastify + node-pty
 
-> 🚧 **Stack `node-fastify` 📋 — criada na hora pelo `/create`.** Scaffold feito a 2026-09-28 (versões
-> abaixo ✅); o resto é intenção até ao spike do PTY — o que ficar provado perde o 🚧. Quando o código
-> amadurecer, correr `/harvest-project` no Workflow para a transformar num módulo a sério.
+> **Stack `node-fastify` 🟡 na biblioteca do Workflow**, tirada deste projeto pelo `/harvest-project` de
+> 2026-11-12. Nasceu 📋, criada na hora pelo `/create`. As regras de base, os padrões e as armadilhas
+> marcadas ✅ estão provados pelo código e pelo spike do PTY. As armadilhas sem ✅ continuam candidatas.
 
 ## Versões
 
@@ -69,6 +69,10 @@
 
 Ver [[security]] → "Fluxo de autenticação" e [[adr/0003-auth-utilizador-unico]]. Uma guarda única
 (`common/authGuard.ts`) usada **tanto** nas rotas REST como no `preValidation` do upgrade do WebSocket.
+
+A guarda é **fechada por omissão**: uma rota só é pública se o declarar, com `config: { public: true }`
+(*declaration merging* de `FastifyContextConfig` em `common/authGuard.ts`; usado no login por password e
+por passkey). Uma rota nova esquecida fica protegida, não aberta.
 
 ## Testes
 
@@ -149,6 +153,17 @@ Ver [[security]] → "Fluxo de autenticação" e [[adr/0003-auth-utilizador-unic
   Como o backend real é um só processo com PTYs e `fs`, **se o backend morrer sem erro JS, procurar esta
   asserção no stderr primeiro**.
 - ✅ **Sair do `claude` pelo teclado**: dois `\x03` (Ctrl+C) seguidos → sai com código 0.
+- ✅ **Caminhos partidos depois do build** — `__dirname` não existe em ESM, e um caminho relativo resolve-se a
+  partir do `cwd`. → `fileURLToPath(new URL('..', import.meta.url))`, que dá o mesmo a partir de `src/` (tsx)
+  e de `dist/` (node). É o que fazem `server.ts` (o `.env`), `config.ts` (o `frontend/dist`) e `app.ts`.
+- ✅ **Um rebuild do frontend só aparece depois de reiniciar o backend** — o `@fastify/static` lista os
+  ficheiros no arranque. → `wildcard: true` em `common/spa.ts`; `assets/` com cache `immutable`, `index.html`
+  com `no-cache`.
+- ✅ **Testes de WebSocket que perdem as primeiras mensagens** — o `injectWS` liga antes de o handler estar
+  pronto. → Registar os listeners no `onInit` do `injectWS` (`terminals.gateway.test.ts`, `terminalEvents.test.ts`).
+- **TS2769 no handler de `{ websocket: true }`** (`@fastify/websocket` 11) — um handler que devolve o socket
+  não bate com os tipos (`void | Promise`). → O handler não devolve nada (corpo em bloco). Há um caso aberto num
+  teste: ver [[notes/bugs]].
 - **Pasta ainda não *trusted*** — na primeira vez numa pasta o `claude` mostra o diálogo de confiança
   antes do prompt; o spike deteta-o e falha com essa razão. No produto, o diálogo aparece no terminal e
   responde-se lá.

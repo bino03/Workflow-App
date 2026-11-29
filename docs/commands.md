@@ -2,7 +2,7 @@
 
 Tudo o que se corre neste projeto, num sítio só — com as armadilhas de cada comando.
 
-## Backend — `node-fastify` (📋)
+## Backend — `node-fastify` (🟡)
 
 > ✅ Scripts do `backend/package.json` (scaffold de 2026-09-28).
 
