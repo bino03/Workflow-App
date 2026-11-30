@@ -457,12 +457,12 @@ chamado: o frontend sonda. Todas as rotas exigem sessão (`AUTH_002`). O `path` 
 
 | Método | Rota | Corpo / query | Resposta | Erros |
 |---|---|---|---|---|
-| GET | `/api/app-runs` | query `path` | `200 AppRunView`. `starting` → `running` assim que há portas; `failed` aos 3 min sem portas, ou se o terminal acaba | `COMMON_001` · `FOLDER_001` |
-| POST | `/api/app-runs` | `{path}` | `200 AppRunView` (`starting`). Depois de um `failed`, fecha o terminal antigo e arranca outro. Conta para o `MAX_TERMINALS` | `COMMON_001` · `FOLDER_001` · `APPRUN_001` · `APPRUN_002` · `APPRUN_004` · `TERMINAL_002` · `TERMINAL_005` · `TERMINAL_007` |
-| POST | `/api/app-runs/stop` | `{path}` | `200 AppRunView` (`stopping`; idempotente). Volta a `idle` quando o terminal fecha: as portas fecharam e o turno acabou, ou passaram os 20 s. Num `failed`, fecha logo e devolve `idle` | `COMMON_001` · `FOLDER_001` · `APPRUN_003` |
+| GET | `/api/app-runs` | query `path` | `200 AppRunView`. `starting` → `running` assim que há portas; `failed` aos 3 min sem portas, ou se o terminal acaba. Sem execução nossa de pé (ou com uma `failed`), `running` com `external: true` se os processos do projeto já escutam ([[adr/0041-app-ja-a-correr-fora-da-app]]) | `COMMON_001` · `FOLDER_001` |
+| POST | `/api/app-runs` | `{path}` | `200 AppRunView` (`starting`). Depois de um `failed`, fecha o terminal antigo e arranca outro. Com a app já de pé fora da app, não arranca nada e devolve a vista `external`. Conta para o `MAX_TERMINALS` | `COMMON_001` · `FOLDER_001` · `APPRUN_001` · `APPRUN_002` · `APPRUN_004` · `TERMINAL_002` · `TERMINAL_005` · `TERMINAL_007` |
+| POST | `/api/app-runs/stop` | `{path}` | `200 AppRunView` (`stopping`; idempotente). Volta a `idle` quando o terminal fecha: as portas fecharam e o turno acabou, ou passaram os 20 s. Num `failed`, fecha logo e devolve `idle`. Numa app `external`, mata pelo PID os processos do projeto que escutam e devolve `idle` | `COMMON_001` · `FOLDER_001` · `APPRUN_003` |
 | POST | `/api/app-runs/reveal` | `{path}` | `200 {terminalId}`. O terminal passa a aparecer em `GET /api/terminals` ("Ver terminal"); a execução continua | `COMMON_001` · `FOLDER_001` · `APPRUN_003` |
 
-- `AppRunView = {path, phase: unavailable|idle|starting|running|stopping|failed, unavailableReason: missing-skills|self|null, terminalId, startedAt, runningSince, ports: number[], error: no-port|exited|ports-gone|null}`. O `runningSince` é a primeira porta vista; o `startedAt` é o clique em Correr.
+- `AppRunView = {path, phase: unavailable|idle|starting|running|stopping|failed, unavailableReason: missing-skills|self|null, terminalId, startedAt, runningSince, ports: number[], error: no-port|exited|ports-gone|null, external: boolean}`. O `runningSince` é a primeira porta vista (numa app `external`, a criação do processo que escuta mais antigo); o `startedAt` é o clique em Correr (`null` numa `external`, que também não tem `terminalId`).
 - O terminal do `/run` é um `SavedTerminal` com `appRun: true` (ver [[database]]): não aparece em `GET /api/terminals` até ao `reveal`, não deixa histórico nem pasta recente, e o arranque do backend apaga os que lá ficaram.
 
 ## Contas do Claude (`accounts/`, `/api/accounts`) — 🚧

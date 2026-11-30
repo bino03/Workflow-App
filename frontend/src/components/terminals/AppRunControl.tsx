@@ -40,8 +40,12 @@ function statusOf(view: AppRunView, now: number): { icon: string; text: string; 
   switch (view.phase) {
     case 'starting':
       return { icon: 'is-work', text: 'a arrancar…', tone: 'text-text-2' };
-    case 'running':
-      return { icon: 'is-run', text: view.runningSince ? formatRunningFor(view.runningSince, now) : '0 min', tone: 'text-text-1' };
+    case 'running': {
+      const time = view.runningSince ? formatRunningFor(view.runningSince, now) : null;
+      // Já estava a correr fora da app (ADR 0041): diz-se, porque o Parar aí mata os processos em vez de escrever /stop.
+      if (view.external) return { icon: 'is-run', text: time ? `fora · ${time}` : 'fora da app', tone: 'text-text-1' };
+      return { icon: 'is-run', text: time ?? '0 min', tone: 'text-text-1' };
+    }
     case 'stopping':
       return { icon: 'is-work', text: 'a parar…', tone: 'text-text-2' };
     case 'failed':
@@ -124,7 +128,8 @@ export function AppRunControl({ path, onReveal, compact = false }: AppRunControl
 
   const { phase, ports } = view;
   const status = statusOf(view, now);
-  const statusLine = phase === 'running' ? `A correr · ${status.text}${ports.length ? ` · ${ports.map((p) => `:${p}`).join(', ')}` : ''}` : `App ${status.text}`;
+  const portList = ports.length ? ` · ${ports.map((p) => `:${p}`).join(', ')}` : '';
+  const statusLine = phase === 'running' ? `A correr${view.external ? ' (arrancada fora da app)' : ''} · ${status.text}${portList}` : `App ${status.text}`;
   const canStart = phase === 'idle' || phase === 'failed';
 
   const actions: ReactNode[] = [];
@@ -180,10 +185,14 @@ export function AppRunControl({ path, onReveal, compact = false }: AppRunControl
   }
 
   return (
-    <section className="px-2 pt-2 flex flex-col gap-1.5 border-t border-border" data-app-run-phase={phase} aria-label="Ações rápidas da app">
+    <section className="p-2 flex flex-col gap-1.5 border-t border-border" data-app-run-phase={phase} data-app-run-external={view.external || undefined} aria-label="Ações rápidas da app">
       <div className="h-[18px] px-1 flex items-center justify-between gap-2">
         <span className="kicker !text-text-3">Ações rápidas</span>
-        <span className={`flex items-center gap-1.5 font-mono text-[11px] ${status.tone}`} data-app-run-status>
+        <span
+          className={`flex items-center gap-1.5 font-mono text-[11px] ${status.tone}`}
+          title={view.external ? 'Arrancada fora da Workflow App — o Parar mata os processos do projeto que escutam nas portas' : undefined}
+          data-app-run-status
+        >
           <span className={`state-icon ${status.icon}`} aria-hidden />
           {status.text}
         </span>

@@ -24,4 +24,9 @@ export type AppRunView = {
   runningSince: string | null;
   ports: number[];
   error: AppRunError | null;
+  /**
+   * Running, but not from a Correr here: the project's own processes were already listening (ADR 0041). No terminal;
+   * `runningSince` is the oldest listener's start; Parar kills those processes by pid.
+   */
+  external: boolean;
 };

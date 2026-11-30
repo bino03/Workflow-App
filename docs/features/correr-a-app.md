@@ -140,6 +140,10 @@ type AppRunView = {
 > "a parar…", "não arrancou"/"parou sozinha"). **Ver terminal** continua só depois de uma falha (o dono recusou-o com a app
 > a correr: confundia-se com o "Novo terminal"). Com a lateral escondida, as mesmas ações em botões de ícone, com o estado
 > no tooltip. O cabeçalho fica só com o seletor de grelha. O texto abaixo é o desenho original.
+>
+> **Desvio (2026-11-30, [[../adr/0041-app-ja-a-correr-fora-da-app|ADR 0041]]):** uma app que já corre fora da Workflow App
+> (arrancada noutra conversa) aparece logo como "fora · <tempo>" com o Abrir de cada porta; o Correr não lança nada e o
+> Parar mata pelo PID os processos do projeto que escutam.
 
 - **Onde vive:** página Terminais, cabeçalho "Terminais · N abertos" — hoje dentro de
   `frontend/src/components/terminals/TerminalGrid.tsx`; passa para `TerminalsHeader.tsx`, usado pela grelha

@@ -7,17 +7,19 @@ import { type ProcessRow, descendantsOf, isRealParent, readLinuxProcesses } from
 const execFileAsync = promisify(execFile);
 
 /** A TCP port a terminal's (or a project's) processes are listening on (ADR 0018, ADR 0032). */
-export type DevPort = { port: number; pid: number; process: string };
+/** `startedAt`: when the listening process was created (ms), if the OS said. */
+export type DevPort = { port: number; pid: number; process: string; startedAt?: number };
 export type Listener = { address: string; port: number; pid: number };
 
 /**
  * Whose ports to look for. `rootPid`: the terminal's pid — its descendants always count. `owner`: also the processes
  * of the project folder `path` created since `since` (ADR 0032 point 1) — `always` for an app run, `no-descendants`
- * (only when nothing below the terminal listens) for a preview.
+ * (only when nothing below the terminal listens) for a preview. No `since`: of any age — an app already running when
+ * nothing was started from here (ADR 0041).
  */
 export type DevPortQuery = {
   rootPid?: number;
-  owner?: { path: string; since: Date; when: 'always' | 'no-descendants' };
+  owner?: { path: string; since?: Date; when: 'always' | 'no-descendants' };
 };
 
 /** One read of the OS: every process (args only for the listeners' chains) and every listener. */
@@ -25,8 +27,11 @@ export type Snapshot = { processes: ProcessRow[]; listeners: Listener[] };
 
 type Platform = 'win32' | 'posix';
 
-/** Never offered: the Node inspector. The backend's own PORT is added by the caller. */
-const ALWAYS_EXCLUDED = [9229];
+/**
+ * Never offered: the Node inspector, and the LiveReload of spring-boot-devtools (it listens next to the app, nothing to
+ * open — seen on the Worksite, ADR 0041). The backend's own PORT is added by the caller.
+ */
+const ALWAYS_EXCLUDED = [9229, 35729];
 
 /** How far up from a listening process its parents are read and checked — as in the /stop skill's Step 3. */
 const MAX_CHAIN = 8;
@@ -265,18 +270,18 @@ export function carriesPath(row: ProcessRow, path: string, platform: Platform): 
  * Whether the listening process `pid` belongs to the project (ADR 0032 point 1): it or a parent (MAX_CHAIN up)
  * carries the folder, and every process on the way was created since `since`. The walk stops at a recycled pid (a
  * parent younger than its child) and at anything older than `since` — an editor opened on the folder before the
- * Correr cannot adopt a server.
+ * Correr cannot adopt a server. Without `since` only the age check goes (ADR 0041): the recycled-pid stop stays.
  */
 export function belongsToProject(
   byPid: Map<number, ProcessRow>,
   pid: number,
-  owner: { path: string; since: Date },
+  owner: { path: string; since?: Date },
   platform: Platform,
 ): boolean {
-  const since = owner.since.getTime() - OWNER_SLACK_MS;
+  const since = owner.since ? owner.since.getTime() - OWNER_SLACK_MS : undefined;
   let row = byPid.get(pid);
   for (let depth = 0; row && depth <= MAX_CHAIN; depth++) {
-    if (row.createdAt === undefined || row.createdAt < since) return false;
+    if (since !== undefined && (row.createdAt === undefined || row.createdAt < since)) return false;
     if (carriesPath(row, owner.path, platform)) return true;
     const parent = byPid.get(row.ppid);
     if (!parent || !isRealParent(parent, row)) return false;
@@ -306,7 +311,9 @@ export function selectDevPorts(
   }
   const byPort = new Map<number, DevPort>();
   for (const l of chosen) {
-    if (!byPort.has(l.port)) byPort.set(l.port, { port: l.port, pid: l.pid, process: byPid.get(l.pid)!.name });
+    if (byPort.has(l.port)) continue;
+    const row = byPid.get(l.pid)!;
+    byPort.set(l.port, { port: l.port, pid: l.pid, process: row.name, ...(row.createdAt !== undefined && { startedAt: row.createdAt }) });
   }
   return [...byPort.values()].sort((a, b) => a.port - b.port);
 }

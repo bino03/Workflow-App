@@ -42,7 +42,7 @@ const toast = `document.querySelector('.ant-notification-notice')?.innerText ?? 
 let fake = null;
 let revealId = null;
 const gets = { count: 0 };
-const view = (over) => ({ path: BETA, phase: 'idle', unavailableReason: null, terminalId: null, startedAt: null, runningSince: null, ports: [], error: null, ...over });
+const view = (over) => ({ path: BETA, phase: 'idle', unavailableReason: null, terminalId: null, startedAt: null, runningSince: null, ports: [], error: null, external: false, ...over });
 const json = (value) => Buffer.from(JSON.stringify(value)).toString('base64');
 const trace = [];
 const t0 = Date.now();
@@ -117,6 +117,10 @@ try {
   check('hidden sidebar: Parar + :5173 as icon buttons', await page.waitFor(`${sidebar}.offsetWidth < 60 && ${phaseIs('running')} && !!${button('stop')} && !!${control}.querySelector('a[data-app-run-port="5173"]') && ${controlText} === ''`, 10000), await page.evaluate(`${sidebar}.offsetWidth + ' ' + ${controlText}`));
   await page.evaluate(`document.querySelector('[aria-label^="Mostrar lateral"]').click()`);
   await page.waitFor(`${sidebar}.offsetWidth > 200`);
+
+  // ADR 0041: already running outside the app — "fora · <time>", Parar and Abrir, no terminal.
+  fake = view({ phase: 'running', runningSince: new Date(Date.now() - 125 * 60_000).toISOString(), ports: [5173, 8080], external: true });
+  check('external: "fora · 2 h 0x min" (the clock ticks every 15 s) + Parar + :5173 + :8080', await page.waitFor(`/^fora · 2 h 0[45] min$/.test(${statusText}) && /Parar :5173 :8080$/.test(${controlText}) && ${control}.dataset.appRunExternal === 'true'`, 10000), await page.evaluate(controlText));
 
   fake = view({ phase: 'stopping', terminalId: 'run-1', startedAt: since, runningSince: since, ports: [5173] });
   check('stopping: "a parar…" and Parar disabled', await page.waitFor(`${phaseIs('stopping')} && ${statusText} === 'a parar…' && ${button('stop')}.disabled`, 10000));

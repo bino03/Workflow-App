@@ -202,8 +202,8 @@ describe('selectDevPorts (ADR 0032)', () => {
   it('an app run sees the descendants and the orphan Vite, not the backend nor an older server', () => {
     const query = { rootPid: 500, owner: { path: ORPHAN_PATH, since: CORRER, when: 'always' as const } };
     expect(selectDevPorts(orphanSnapshot(), query, { exclude: [7400], platform: 'win32' })).toEqual([
-      { port: 5174, pid: 3764, process: 'node.exe' },
-      { port: 6000, pid: 600, process: 'python.exe' },
+      { port: 5174, pid: 3764, process: 'node.exe', startedAt: Date.parse('2026-11-13T15:54:27.800Z') },
+      { port: 6000, pid: 600, process: 'python.exe', startedAt: Date.parse('2026-11-13T15:54:27.050Z') },
     ]);
   });
 
@@ -220,6 +220,27 @@ describe('selectDevPorts (ADR 0032)', () => {
   it('a Correr after the server started does not adopt it', () => {
     const owner = { path: ORPHAN_PATH, since: new Date('2026-11-13T16:10:00Z'), when: 'always' as const };
     expect(selectDevPorts(orphanSnapshot(), { owner }, { platform: 'win32' })).toEqual([]);
+  });
+
+  it('ADR 0041: without `since`, the project servers of any age — the old Vite too — but not the backend nor a stranger', () => {
+    const owner = { path: ORPHAN_PATH, when: 'always' as const };
+    expect(selectDevPorts(orphanSnapshot(), { owner }, { exclude: [7400], platform: 'win32' }).map((p) => p.port)).toEqual([5173, 5174]);
+  });
+
+  it('ADR 0041: without `since`, a recycled pid still stops the walk up', () => {
+    const t = Date.parse('2026-11-13T15:54:27Z');
+    const snapshot: Snapshot = {
+      listeners: [{ address: '127.0.0.1', port: 8080, pid: 70 }],
+      processes: [
+        // The java of a Spring Boot run: no path of its own (an @argfile); its "parent" is a newer process on a reused pid.
+        { pid: 70, ppid: 71, name: 'java.exe', createdAt: t, args: ['java.exe', '-cp', '@C:\\Temp\\spring-boot.argfile', 'App'] },
+        { pid: 71, ppid: 1, name: 'java.exe', createdAt: t + 5_000, args: ['java.exe', `-Dmaven.multiModuleProjectDirectory=${ORPHAN_PATH}`] },
+      ],
+    };
+    expect(selectDevPorts(snapshot, { owner: { path: ORPHAN_PATH, when: 'always' } }, { platform: 'win32' })).toEqual([]);
+    snapshot.processes[1]!.createdAt = t - 5_000; // the real maven parent
+    snapshot.listeners.push({ address: '0.0.0.0', port: 35729, pid: 70 }); // devtools LiveReload: never offered
+    expect(selectDevPorts(snapshot, { owner: { path: ORPHAN_PATH, when: 'always' } }, { platform: 'win32' }).map((p) => p.port)).toEqual([8080]);
   });
 });
 

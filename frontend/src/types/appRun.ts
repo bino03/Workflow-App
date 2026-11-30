@@ -18,4 +18,6 @@ export type AppRunView = {
   runningSince: string | null;
   ports: number[];
   error: AppRunError | null;
+  /** A correr, mas não por um Correr daqui: já estava de pé (ADR 0041). Sem terminal; o Parar mata os processos. */
+  external: boolean;
 };

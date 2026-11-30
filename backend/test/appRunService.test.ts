@@ -86,6 +86,8 @@ describe('AppRunService (ADR 0030)', () => {
   let ports: Map<number, number[]>;
   /** Servers of the project outside the terminal's tree (ADR 0032) — what devPortsOf finds by the folder. */
   let orphans: DevPort[];
+  /** The project's servers of any age (ADR 0041) — what devPortsOf finds by the folder without a `since`. */
+  let externals: DevPort[];
   let queries: DevPortQuery[];
   let killed: number[];
   let clock: number;
@@ -98,6 +100,7 @@ describe('AppRunService (ADR 0030)', () => {
       devPorts: async (query) => {
         queries.push(query);
         const below = (ports.get(query.rootPid ?? -1) ?? []).map((port): DevPort => ({ port, pid: query.rootPid!, process: 'node.exe' }));
+        if (query.owner && !query.owner.since) return externals;
         return query.owner ? [...below, ...orphans] : below;
       },
       killPid: async (pid) => void killed.push(pid),
@@ -117,6 +120,7 @@ describe('AppRunService (ADR 0030)', () => {
     fake = fakeTerminals();
     ports = new Map();
     orphans = [];
+    externals = [];
     queries = [];
     killed = [];
     clock = Date.parse('2026-11-12T10:00:00Z');
@@ -234,6 +238,70 @@ describe('AppRunService (ADR 0030)', () => {
     await service.stop(project);
     orphans = []; // the /stop did its job
     await vi.waitFor(() => expect(fake.terminals.close).toHaveBeenCalledWith(terminalId));
+    expect(killed).toEqual([]);
+  });
+
+  it('ADR 0041: an app already running outside shows as running, external, with no terminal and its oldest start', async () => {
+    externals = [
+      { port: 8080, pid: 20352, process: 'java.exe', startedAt: Date.parse('2026-11-12T08:00:00Z') },
+      { port: 5173, pid: 22480, process: 'node.exe', startedAt: Date.parse('2026-11-12T08:05:00Z') },
+    ];
+    expect(await service.get(project)).toEqual({
+      path: project,
+      phase: 'running',
+      unavailableReason: null,
+      terminalId: null,
+      startedAt: null,
+      runningSince: '2026-11-12T08:00:00.000Z',
+      ports: [5173, 8080],
+      error: null,
+      external: true,
+    });
+    expect(queries.at(-1)).toEqual({ owner: { path: project, when: 'always' } });
+  });
+
+  it('ADR 0041: Correr on an app already running starts nothing and shows it', async () => {
+    externals = [{ port: 5173, pid: 22480, process: 'node.exe' }];
+    expect(await service.start(project)).toMatchObject({ phase: 'running', external: true, ports: [5173], runningSince: null });
+    expect(fake.created).toEqual([]);
+  });
+
+  it('ADR 0041: Parar on an app already running kills its listening processes by pid, once each', async () => {
+    externals = [
+      { port: 8080, pid: 20352, process: 'java.exe' },
+      { port: 5173, pid: 22480, process: 'node.exe' },
+      { port: 5174, pid: 22480, process: 'node.exe' },
+    ];
+    expect(await service.stop(project)).toMatchObject({ phase: 'idle', external: false });
+    expect(killed.sort()).toEqual([20352, 22480]);
+    expect(fake.terminals.paste).not.toHaveBeenCalled();
+  });
+
+  it('ADR 0041: a /run that failed because the app was already up gives way to the running app', async () => {
+    const { terminalId } = await service.start(project);
+    minutes(3);
+    expect((await service.get(project)).phase).toBe('failed');
+    externals = [{ port: 5173, pid: 22480, process: 'node.exe' }];
+    expect(await service.get(project)).toMatchObject({ phase: 'running', external: true });
+    expect(fake.terminals.close).toHaveBeenCalledWith(terminalId);
+  });
+
+  it('ADR 0041: a run of ours is never shown as external, and the age-free query is not asked while it is up', async () => {
+    externals = [{ port: 5173, pid: 22480, process: 'node.exe' }];
+    // Correr adopts it, so start ours first with nothing up yet.
+    externals = [];
+    const { terminalId } = await service.start(project);
+    listen(terminalId!, 5173);
+    externals = [{ port: 5173, pid: 22480, process: 'node.exe' }];
+    queries = [];
+    expect(await service.get(project)).toMatchObject({ phase: 'running', external: false, terminalId });
+    expect(queries.every((q) => q.owner?.since)).toBe(true);
+  });
+
+  it('ADR 0041: nothing external for a project without the skills, and Parar there is APPRUN_003', async () => {
+    externals = [{ port: 5173, pid: 22480, process: 'node.exe' }];
+    expect(await service.get(bare)).toMatchObject({ phase: 'unavailable', external: false });
+    await expectAppError(() => service.stop(bare), 'APPRUN_003');
     expect(killed).toEqual([]);
   });
 

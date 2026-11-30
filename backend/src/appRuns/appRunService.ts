@@ -92,11 +92,18 @@ export class AppRunService {
     const unavailable = this.unavailable(path);
     if (unavailable === 'self') return idleView(path, 'self');
     const entry = this.runs.get(keyOf(path));
-    if (entry) {
-      await this.refresh(entry);
-      if (this.runs.get(keyOf(path)) === entry) return view(entry);
+    if (entry) await this.refresh(entry);
+    const ours = entry && this.runs.get(keyOf(path)) === entry ? entry : undefined;
+    if (ours && ours.phase !== 'failed') return view(ours);
+    if (!unavailable) {
+      // Nothing of ours running (or a failed /run, often because the app was already up): is it running anyway?
+      const external = await this.externalPorts(path);
+      if (external.length > 0) {
+        if (ours) await this.discard(ours);
+        return externalView(path, external);
+      }
     }
-    return idleView(path, unavailable);
+    return ours ? view(ours) : idleView(path, unavailable);
   }
 
   async start(input: string): Promise<AppRunView> {
@@ -113,6 +120,9 @@ export class AppRunService {
     try {
       // Correr after a failure starts over: the old terminal (maybe revealed) goes first.
       if (existing) await this.discard(existing);
+      // Already running outside the app: nothing to start, it is shown as it is (ADR 0041).
+      const external = await this.externalPorts(path);
+      if (external.length > 0) return externalView(path, external);
       const terminal = await this.deps.terminals.createAppRun({ cwd: path, label: `${basename(path)} · run`, ...HIDDEN_SIZE });
       const entry: Entry = {
         path,
@@ -138,7 +148,7 @@ export class AppRunService {
   async stop(input: string): Promise<AppRunView> {
     const path = this.resolve(input);
     const entry = this.runs.get(keyOf(path));
-    if (!entry) throw new AppError('APPRUN_003');
+    if (!entry) return this.stopExternal(path);
     if (entry.phase === 'stopping') return view(entry);
     if (entry.phase === 'failed') {
       await this.discard(entry);
@@ -214,6 +224,25 @@ export class AppRunService {
     else this.fail(entry, 'ports-gone');
   }
 
+  /**
+   * Parar on an app that was already running (ADR 0041): no conversation to type `/stop` into, so the listening
+   * processes confirmed as the project's are killed by pid — the same rule as the end of a stop (ADR 0032 point 3).
+   */
+  private async stopExternal(path: string): Promise<AppRunView> {
+    if (this.unavailable(path)) throw new AppError('APPRUN_003');
+    const external = await this.externalPorts(path);
+    if (external.length === 0) throw new AppError('APPRUN_003');
+    const pids = [...new Set(external.map((p) => p.pid))];
+    await Promise.all(pids.map((pid) => (this.deps.killPid ?? killProcessById)(pid)));
+    this.deps.log?.info({ path, ports: external.map((p) => p.port), killed: pids.length }, 'app run: external app stopped');
+    return idleView(path, null);
+  }
+
+  /** The project's own listening processes of any age (ADR 0041) — only asked when no run of ours is up. */
+  private externalPorts(path: string): Promise<DevPort[]> {
+    return this.deps.devPorts({ owner: { path, when: 'always' } });
+  }
+
   private async currentPorts(entry: Entry): Promise<number[]> {
     return (await this.currentDevPorts(entry)).map((p) => p.port);
   }
@@ -268,6 +297,22 @@ function view(entry: Entry): AppRunView {
     runningSince: entry.runningSince?.toISOString() ?? null,
     ports: entry.ports,
     error: entry.error,
+    external: false,
+  };
+}
+
+function externalView(path: string, ports: DevPort[]): AppRunView {
+  const started = ports.map((p) => p.startedAt).filter((t): t is number => t !== undefined);
+  return {
+    path,
+    phase: 'running',
+    unavailableReason: null,
+    terminalId: null,
+    startedAt: null,
+    runningSince: started.length > 0 ? new Date(Math.min(...started)).toISOString() : null,
+    ports: [...new Set(ports.map((p) => p.port))].sort((a, b) => a - b),
+    error: null,
+    external: true,
   };
 }
 
@@ -281,5 +326,6 @@ function idleView(path: string, unavailableReason: AppRunUnavailableReason | nul
     runningSince: null,
     ports: [],
     error: null,
+    external: false,
   };
 }
