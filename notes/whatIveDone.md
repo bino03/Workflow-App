@@ -1272,3 +1272,10 @@ Guardar o verbatim importa: vários bullets são vagos, e o log preserva o que f
 ## 2026-11-29 — Convenções do backend alinhadas com a stack `node-fastify` (Workflow `8d26179`)
 
 - O `backend-conventions.md` deixa o aviso 🚧 de stack criada na hora e ganha a guarda fechada por omissão e quatro armadilhas da stack, confirmadas no código: caminhos em ESM, `wildcard: true`, `onInit` do `injectWS` e TS2769. O `commands.md` e o `architecture.md` passam de 📋 a 🟡. O que ficou de fora está em [[../docs/provenance]] → "Atualizações do Workflow".
+
+## 2026-11-30 — Correr/Parar passa para as "Ações rápidas" da lateral
+
+- Pedido direto do dono: com a lateral agora do projeto ativo (ADR 0036), o Correr/Parar sai do cabeçalho dos Terminais para uma secção "Ações rápidas" por cima do "Novo terminal". Três propostas num canvas (A linha de estado, B cartão, C ações rápidas); o dono escolheu a C **sem** o botão "Terminal" (confundia-se com o "Novo terminal"): ficam Correr/Parar e Abrir (um mosaico por porta), estado e tempo no título; Ver terminal só depois de uma falha, como antes. Lateral escondida: os mesmos botões, de ícone, com o estado no tooltip. Só frontend; o backend não mudou.
+- Testes: `tsc -b` + eslint limpos; `app-run-ui.mjs` adaptado e com checks novos (cabeçalho sem o controlo, por cima do Novo terminal, Abrir desligado parado, lateral escondida) — 30/30 em duas instâncias novas. Uma primeira corrida acabou em "Failed to fetch" no último passo, sem causa apurada (o `--fresh` apagou o log); não voltou. `app-run-real.mjs` apontado à lateral mas **não corrido** (gasta quota).
+- Files: frontend/src/components/terminals/{AppRunControl,TerminalSidebar,TerminalsHeader}.tsx, frontend/src/pages/TerminalsPage.tsx, scripts/verify/{app-run-ui,app-run-real}.mjs, docs/features/correr-a-app.md (desvio §4.4), docs/skills/references/design/grid-styles.md, docs/code-map.md, docs/commands.md
+- Canvas das propostas: https://claude.ai/artifact/4onqJ6TZ6VqqGDUxdUEoUK

@@ -16,7 +16,7 @@ type TerminalsHeaderProps = {
   switcherOpen?: boolean;
   /** A combinação do `projectSwitch` ("Alt+B"), ou `null` sem bind. */
   switcherHint?: string | null;
-  /** Controlos à direita (o `AppRunControl`, o `GridStylePicker` só na grelha), pela ordem em que aparecem. */
+  /** Controlos à direita (o `GridStylePicker`, só na grelha). */
   children?: ReactNode;
 };
 

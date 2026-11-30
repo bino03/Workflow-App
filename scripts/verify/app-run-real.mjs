@@ -19,7 +19,8 @@ const page = await openBrowser();
 const size = { cols: 100, rows: 30 };
 
 const header = `document.querySelector('[data-terminals-header]')`;
-const control = `${header}?.querySelector('[data-app-run-phase]')`;
+// Since 2026-11-30 the control is the sidebar's 'Ações rápidas' (spec correr-a-app §4.4).
+const control = `document.querySelector('aside')?.querySelector('[data-app-run-phase]')`;
 const phaseIs = (phase) => `${control}?.dataset.appRunPhase === ${JSON.stringify(phase)}`;
 const controlText = `(${control}?.innerText ?? '').replace(/\\s+/g, ' ').trim()`;
 const button = (name) => `${control}?.querySelector('[data-app-run="${name}"]')`;
@@ -79,7 +80,7 @@ try {
 
   // Correr → A arrancar… → A correr · <time> · :<port>
   await page.evaluate(`${button('start')}.click()`);
-  check('Correr → "A arrancar…"', await page.waitFor(`${phaseIs('starting')} && ${controlText}.includes('A arrancar')`, 10000), await page.evaluate(controlText));
+  check('Correr → "A arrancar…"', await page.waitFor(`${phaseIs('starting')} && ${controlText}.includes('a arrancar')`, 10000), await page.evaluate(controlText));
   const running = await page.waitFor(phaseIs('running'), 200000);
   console.log(`  ${at()} running: ${await page.evaluate(controlText)}`);
   check('…then "A correr" (the real /run opened a port)', running, JSON.stringify(await appRun(PROJECT)));
@@ -93,7 +94,7 @@ try {
   // The time goes up: wait until a minute has passed since the port opened.
   const since = Date.parse(view.runningSince);
   await sleep(Math.max(0, since + 62_000 - Date.now()));
-  check('the time goes up (≥ 1 min)', await page.waitFor(`/A correr · 1 min/.test(${controlText})`, 30000), await page.evaluate(controlText));
+  check('the time goes up (≥ 1 min)', await page.waitFor(`/ 1 min /.test(${controlText})`, 30000), await page.evaluate(controlText));
 
   // Focus mode: the same control, same state.
   await openTab(main.id, 'focus');
@@ -102,7 +103,7 @@ try {
   // Parar → A parar… → Correr; the port closes; the other app is untouched.
   const stopAt = Date.now();
   await page.evaluate(`${button('stop')}.click()`);
-  check('Parar → "A parar…"', await page.waitFor(`${phaseIs('stopping')} && ${controlText}.includes('A parar')`, 10000), await page.evaluate(controlText));
+  check('Parar → "A parar…"', await page.waitFor(`${phaseIs('stopping')} && ${controlText}.includes('a parar')`, 10000), await page.evaluate(controlText));
   check('…then back to Correr', await page.waitFor(`${phaseIs('idle')} && !!${button('start')}`, 60000), await page.evaluate(controlText));
   console.log(`  ${at()} stopped in ${((Date.now() - stopAt) / 1000).toFixed(1)} s (≥ 20 s = the safety net closed it)`);
   check(`port ${port} no longer listens`, listener(port) === null);
@@ -120,7 +121,7 @@ try {
   check('broken /run: starts', await page.waitFor(phaseIs('starting'), 15000), JSON.stringify(await appRun(BROKEN)));
   const failed = await page.waitFor(phaseIs('failed'), 230000);
   console.log(`  ${at()} broken: ${await page.evaluate(controlText)}`);
-  check('…"Não arrancou" (no port within 3 min)', failed && (await page.evaluate(controlText)).includes('Não arrancou'), JSON.stringify(await appRun(BROKEN)));
+  check('…"Não arrancou" (no port within 3 min)', failed && (await page.evaluate(controlText)).includes('não arrancou'), JSON.stringify(await appRun(BROKEN)));
   check('…with Ver terminal', await page.evaluate(`!!${button('reveal')}`));
   const hiddenId = (await appRun(BROKEN)).terminalId;
   await page.evaluate(`${button('reveal')}.click()`);

@@ -133,6 +133,14 @@ type AppRunView = {
   um `createAppRun({ cwd, accountId, cols, rows })` novo, que só o módulo `appRuns` chama.
 
 ### 4.4 Interface
+> **Desvio (2026-11-30, pedido do dono):** o controlo saiu do cabeçalho para a **lateral dos Terminais**, como
+> secção **"Ações rápidas"** por cima do "Novo terminal" (a lateral passou a ser do projeto ativo — ADR 0036). Escolhida a
+> opção C de três propostas: mosaicos **Correr/Parar** e **Abrir** (um por porta, abre `http://localhost:<porta>` num
+> separador novo; desligado enquanto não corre), o estado e o tempo no título da secção ("parada", "a arrancar…", "12 min",
+> "a parar…", "não arrancou"/"parou sozinha"). **Ver terminal** continua só depois de uma falha (o dono recusou-o com a app
+> a correr: confundia-se com o "Novo terminal"). Com a lateral escondida, as mesmas ações em botões de ícone, com o estado
+> no tooltip. O cabeçalho fica só com o seletor de grelha. O texto abaixo é o desenho original.
+
 - **Onde vive:** página Terminais, cabeçalho "Terminais · N abertos" — hoje dentro de
   `frontend/src/components/terminals/TerminalGrid.tsx`; passa para `TerminalsHeader.tsx`, usado pela grelha
   **e** pelo `<main>` do foco dividido em `frontend/src/pages/TerminalsPage.tsx`. O seletor de grelha só na

@@ -1,6 +1,7 @@
-// Correr / Parar in the Terminais header (spec docs/features/correr-a-app.md, steps 5-6): the same header in focus
-// and grid, the control only for a project with the run + stop skills, the six states, the port links, the time
-// going up without a new poll, Ver terminal, and the control kept with an enlarged terminal.
+// Correr / Parar as the "Ações rápidas" of the Terminais sidebar, above Novo terminal (spec docs/features/correr-a-app.md,
+// §4.4 as changed on 2026-11-30): only for a project with the run + stop skills, the six states, the Abrir tiles
+// (one per port), the time going up without a new poll, Ver terminal, the compact column with the sidebar hidden,
+// and nothing left in the header.
 // idle / unavailable / the real errors come from the instance's backend; the instance's `claude` has no login and
 // never runs a /run, so the running states are the backend's answers replayed by the scenario (Fetch.requestPaused).
 // The real /run → /stop goes in step 8, on a real project.
@@ -26,7 +27,9 @@ for (const skill of ['run', 'stop']) {
 }
 
 const header = `document.querySelector('[data-terminals-header]')`;
-const control = `${header}.querySelector('[data-app-run-phase]')`;
+const sidebar = `document.querySelector('aside')`;
+const control = `${sidebar}?.querySelector('[data-app-run-phase]')`;
+const statusText = `(${control}?.querySelector('[data-app-run-status]')?.innerText ?? '').trim()`;
 const phaseIs = (phase) => `${control}?.dataset.appRunPhase === ${JSON.stringify(phase)}`;
 const controlText = `(${control}?.innerText ?? '').replace(/\\s+/g, ' ').trim()`;
 const picker = `${header}.querySelector('[aria-label="Estilo de grelha"]')`;
@@ -74,7 +77,10 @@ try {
   check('focus: the common header is there', await page.waitFor(`!!${header} && /2 abertos/.test(${header}.innerText)`));
   const focusLine = await headerLine();
   check('focus: no grid style picker', !(await page.evaluate(`!!${picker}`)));
-  check('focus: Beta (run + stop) shows Correr', await page.waitFor(`${phaseIs('idle')} && !!${button('start')}`));
+  check('the header has no Correr/Parar', !(await page.evaluate(`!!${header}.querySelector('[data-app-run]')`)));
+  check('focus: Beta (run + stop) shows Correr in the sidebar', await page.waitFor(`${phaseIs('idle')} && !!${button('start')}`));
+  check('idle: "Ações rápidas · parada", Abrir there but disabled', await page.evaluate(`/Ações rápidas/i.test(${controlText}) && ${statusText} === 'parada' && [...${control}.querySelectorAll('button')].some((b) => b.innerText.trim() === 'Abrir' && b.disabled)`), await page.evaluate(controlText));
+  check('… above Novo terminal', await page.evaluate(`(${control}.compareDocumentPosition(document.querySelector('[data-new-terminal]')) & Node.DOCUMENT_POSITION_FOLLOWING) > 0`));
 
   await page.evaluate(`${button('start')}.click()`);
   check('Correr in a folder claude does not trust yet → the TERMINAL_007 message', await page.waitFor(`/confiança/.test(${toast})`), await page.evaluate(toast));
@@ -82,7 +88,7 @@ try {
 
   await openProject(page, ALFA);
   await page.evaluate(`${sidebarItem(alfa.id)}.click()`);
-  check('Alfa (no skills): the header has no control', await page.waitFor(`/1 abertos/.test(${header}.innerText) && !${control}`));
+  check('Alfa (no skills): the sidebar has no control', await page.waitFor(`/1 abertos/.test(${header}.innerText) && !${control}`));
   const real = await page.api('GET', `/app-runs?path=${encodeURIComponent(ALFA)}`);
   check('… because the backend says missing-skills', real.body?.unavailableReason === 'missing-skills', JSON.stringify(real.body));
 
@@ -92,35 +98,41 @@ try {
 
   // ── The states, from the backend's answers ──
   fake = view({ phase: 'starting', terminalId: 'run-1', startedAt: new Date().toISOString() });
-  check('starting: arc + "A arrancar…" + Parar', await page.waitFor(`${phaseIs('starting')} && ${controlText}.startsWith('A arrancar…') && !!${control}.querySelector('.state-icon.is-work') && !!${button('stop')}`, 15000));
+  check('starting: arc + "a arrancar…" + Parar', await page.waitFor(`${phaseIs('starting')} && ${statusText} === 'a arrancar…' && !!${control}.querySelector('.state-icon.is-work') && !!${button('stop')}`, 15000));
 
   const since = new Date(Date.now() - 12 * 60_000 + 8_000).toISOString(); // 11 min 52 s ago
   fake = view({ phase: 'running', terminalId: 'run-1', startedAt: since, runningSince: since, ports: [5173, 7400] });
-  check('running: dot + "A correr · 11 min · :5173, :7400"', await page.waitFor(`${phaseIs('running')} && /^A correr · 11 min · :5173,\\s?:7400/.test(${controlText}) && !!${control}.querySelector('.state-icon.is-run')`, 10000), await page.evaluate(controlText));
+  check('running: dot + "11 min" + Parar + :5173 + :7400', await page.waitFor(`${phaseIs('running')} && ${statusText} === '11 min' && /Parar :5173 :7400$/.test(${controlText}) && !!${control}.querySelector('.state-icon.is-run')`, 10000), await page.evaluate(controlText));
   check('running: the ports are links to localhost', await page.evaluate(`[...${control}.querySelectorAll('a[data-app-run-port]')].map((a) => a.href + ' ' + a.target).join() === 'http://localhost:5173/ _blank,http://localhost:7400/ _blank'`));
   check('running: Parar is enabled', await page.evaluate(`!${button('stop')}.disabled`));
   const pollsBefore = gets.count;
-  check('the time goes up by itself (11 → 12 min)', await page.waitFor(`/^A correr · 12 min/.test(${controlText})`, 25000), await page.evaluate(controlText));
+  check('the time goes up by itself (11 → 12 min)', await page.waitFor(`${statusText} === '12 min'`, 25000), await page.evaluate(statusText));
   check('… with the same answer from the backend', gets.count >= pollsBefore);
 
   fake = view({ phase: 'running', terminalId: 'run-1', startedAt: since, runningSince: new Date(Date.now() - 65 * 60_000 - 30_000).toISOString(), ports: [5173] }); // the clock ticks every 15 s
-  check('over an hour: "1 h 05 min"', await page.waitFor(`/^A correr · 1 h 05 min · :5173 Parar$/.test(${controlText})`, 10000), await page.evaluate(controlText));
+  check('over an hour: "1 h 05 min", one Abrir tile', await page.waitFor(`${statusText} === '1 h 05 min' && /Parar :5173$/.test(${controlText})`, 10000), await page.evaluate(controlText));
+
+  // ── The sidebar hidden: the same actions, as a column of icon buttons ──
+  await page.evaluate(`document.querySelector('[aria-label^="Esconder lateral"]').click()`);
+  check('hidden sidebar: Parar + :5173 as icon buttons', await page.waitFor(`${sidebar}.offsetWidth < 60 && ${phaseIs('running')} && !!${button('stop')} && !!${control}.querySelector('a[data-app-run-port="5173"]') && ${controlText} === ''`, 10000), await page.evaluate(`${sidebar}.offsetWidth + ' ' + ${controlText}`));
+  await page.evaluate(`document.querySelector('[aria-label^="Mostrar lateral"]').click()`);
+  await page.waitFor(`${sidebar}.offsetWidth > 200`);
 
   fake = view({ phase: 'stopping', terminalId: 'run-1', startedAt: since, runningSince: since, ports: [5173] });
-  check('stopping: "A parar…" and Parar disabled', await page.waitFor(`${phaseIs('stopping')} && ${controlText}.startsWith('A parar…') && ${button('stop')}.disabled`, 10000));
+  check('stopping: "a parar…" and Parar disabled', await page.waitFor(`${phaseIs('stopping')} && ${statusText} === 'a parar…' && ${button('stop')}.disabled`, 10000));
 
   fake = view({ phase: 'failed', terminalId: beta2.id, startedAt: since, error: 'no-port' });
-  check('failed (no-port): ✕ "Não arrancou" + Ver terminal + Correr', await page.waitFor(`${phaseIs('failed')} && ${controlText}.startsWith('Não arrancou') && !!${control}.querySelector('.state-icon.is-err') && !!${button('reveal')} && !!${button('start')}`, 15000));
-  check('… in the error colour', await page.evaluate(`getComputedStyle(${control}.querySelector('span')).color === getComputedStyle(document.documentElement).getPropertyValue('--wfa-state-err').trim().replace(/^#(..)(..)(..)$/, (_, r, g, b) => 'rgb(' + [r, g, b].map((h) => parseInt(h, 16)).join(', ') + ')')`));
+  check('failed (no-port): ✕ "não arrancou" + Correr + Ver terminal', await page.waitFor(`${phaseIs('failed')} && ${statusText} === 'não arrancou' && !!${control}.querySelector('.state-icon.is-err') && !!${button('reveal')} && !!${button('start')}`, 15000));
+  check('… in the error colour', await page.evaluate(`getComputedStyle(${control}.querySelector('[data-app-run-status]')).color === getComputedStyle(document.documentElement).getPropertyValue('--wfa-state-err').trim().replace(/^#(..)(..)(..)$/, (_, r, g, b) => 'rgb(' + [r, g, b].map((h) => parseInt(h, 16)).join(', ') + ')')`));
 
   fake = view({ phase: 'failed', terminalId: beta2.id, startedAt: since, error: 'ports-gone' });
-  check('failed (ports-gone): "Parou sozinha"', await page.waitFor(`${controlText}.startsWith('Parou sozinha')`, 15000));
+  check('failed (ports-gone): "parou sozinha"', await page.waitFor(`${statusText} === 'parou sozinha'`, 15000));
 
   // ── Grid ──
   await page.evaluate(`localStorage.setItem('workflow-app.layout', 'grid'); window.dispatchEvent(new Event('workflow-app:layout'))`);
   check('grid: the grid is there', await page.waitFor(`!!document.querySelector('[data-terminal-grid]')`));
   check('grid: the same header line as in focus', (await headerLine()) === focusLine, `${await headerLine()} vs ${focusLine}`);
-  check('grid: control to the left of the style picker', await page.evaluate(`!!${picker} && (${control}.compareDocumentPosition(${picker}) & Node.DOCUMENT_POSITION_FOLLOWING) > 0`));
+  check('grid: the picker in the header, Correr/Parar still only in the sidebar', await page.evaluate(`!!${picker} && !!${control} && !${header}.querySelector('[data-app-run]')`));
 
   revealId = beta2.id;
   await page.evaluate(`${button('reveal')}.click()`);

@@ -12,7 +12,6 @@ import { GridStylePicker } from '@/components/terminals/GridStylePicker';
 import { displayNames, type Project, joinProjects, projectsWithTerminals } from '@/components/terminals/projects';
 import { TerminalGrid } from '@/components/terminals/TerminalGrid';
 import { TerminalsHeader } from '@/components/terminals/TerminalsHeader';
-import { AppRunControl } from '@/components/terminals/AppRunControl';
 import { parseTerminalMenuKey, terminalMenuItems, type TerminalViewAction } from '@/components/terminals/terminalMenu';
 import { PreviewPortsModal } from '@/components/terminals/PreviewPortsModal';
 import { type PaneViewIcon, TerminalPane } from '@/components/terminals/TerminalPane';
@@ -937,6 +936,7 @@ export function TerminalsPage() {
       tasksOpen={tasksOpen}
       onToggleTasks={toggleTasksOpen}
       tasksHint={tasksHint}
+      onRevealAppRun={(terminalId) => void navigate(location.pathname, { state: { focusTerminalId: terminalId } })}
     />
   );
 
@@ -962,13 +962,6 @@ export function TerminalsPage() {
             switcherOpen={switcherOpen}
             switcherHint={switcherHint}
           >
-            {activeProject && (
-              <AppRunControl
-                key={activeProject.path}
-                path={activeProject.path}
-                onReveal={(terminalId) => void navigate(location.pathname, { state: { focusTerminalId: terminalId } })}
-              />
-            )}
             {grid && !enlarged && <GridStylePicker value={gridStyle} onChange={setGridStyle} />}
           </TerminalsHeader>
         )}

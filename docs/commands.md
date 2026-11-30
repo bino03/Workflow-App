@@ -143,7 +143,7 @@ node scripts/verify/agent-action.mjs                      # a ação ao vivo de 
 node scripts/verify/settings.mjs                          # a página de Definições: índice, salto, scroll, layout, captura de atalho (instância nova)
 node scripts/verify/guided-index.mjs                      # o índice das mensagens e o auto-scroll das sessões guiadas (instância nova com --git-workflow + `npx vite --port 7499` para o /_guided)
 node scripts/verify/project-switcher.mjs [dir] [png]     # moldura tipo IDE (título de 32 px alinhado com a lateral, nav) e seletor de projeto: Alt+B (também dentro de um terminal), pesquisa, Enter, Esc, clique fora; escolher só ativa (instância nova)
-node scripts/verify/app-run-ui.mjs                        # Correr/Parar no cabeçalho dos Terminais: os 6 estados, grelha e foco, Ver terminal (instância nova)
+node scripts/verify/app-run-ui.mjs                        # Correr/Parar nas "Ações rápidas" da lateral: os 6 estados, Abrir, lateral escondida, Ver terminal (instância nova)
 node scripts/verify/grid-slots.mjs                        # terminal novo no 1.º lugar livre da grelha, sem ampliar; cheia → amplia (instância nova)
 node scripts/verify/app-run-real.mjs <run> <projeto> <run partido> <este repo>  # Correr/Parar a sério (instância com --real-claude --extra-root; gasta quota)
 node scripts/verify/project-git-sync.mjs "" [remote real]   # deploys automáticos do git (ADR 0034/0035): campo, sync ao gravar, Atualizar do git, avisos, sync em fundo, ao abrir o drawer, no foco e depois de um push (o hook real); com um URL, um projeto aponta a esse remote (instância nova)

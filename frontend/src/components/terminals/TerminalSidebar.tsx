@@ -13,6 +13,7 @@ import {
 import { Button, Tooltip, type MenuProps } from 'antd';
 import { AccountPicker } from '@/components/accounts/AccountPicker';
 import { AccountTag } from '@/components/accounts/AccountTag';
+import { AppRunControl } from './AppRunControl';
 import type { SavedSession } from '@/types/session';
 import type { TerminalStatus, TerminalView } from '@/types/terminal';
 import type { Project } from './projects';
@@ -61,6 +62,8 @@ type TerminalSidebarProps = {
   onToggleTasks: () => void;
   /** A combinação do `toggleTasks` ("Alt+K"), ou `null` sem bind. */
   tasksHint: string | null;
+  /** "Ver terminal" das ações rápidas da app: o terminal do `/run` passa à grelha; a página mostra-o. */
+  onRevealAppRun: (terminalId: string) => void;
 };
 
 const COUNT_LABELS: Record<TerminalStatus, string> = { running: 'a correr', exited: 'terminados', stopped: 'parados' };
@@ -107,6 +110,11 @@ export function TerminalSidebar(props: TerminalSidebarProps) {
         <IconButton label={`Mudar de projeto${props.switcherHint ? ` (${props.switcherHint})` : ''}`} onClick={props.onOpenSwitcher}>
           <SwapOutlined />
         </IconButton>
+        {project && (
+          <div className="mt-auto pb-3">
+            <AppRunControl key={project.path} path={project.path} onReveal={props.onRevealAppRun} compact />
+          </div>
+        )}
       </aside>
     );
   }
@@ -258,6 +266,8 @@ export function TerminalSidebar(props: TerminalSidebarProps) {
           />
         )}
       </nav>
+
+      {project && <AppRunControl key={project.path} path={project.path} onReveal={props.onRevealAppRun} />}
 
       {project && (
         <div className="p-2 border-t border-border flex gap-1">
