@@ -23,6 +23,13 @@ const header = `document.querySelector('[data-terminals-header]')`;
 const control = `document.querySelector('aside')?.querySelector('[data-app-run-phase]')`;
 const phaseIs = (phase) => `${control}?.dataset.appRunPhase === ${JSON.stringify(phase)}`;
 const controlText = `(${control}?.innerText ?? '').replace(/\\s+/g, ' ').trim()`;
+// Parar asks first (ADR 0042): click it, then the dialog's Parar.
+async function stopConfirmed() {
+  await page.evaluate(`${button('stop')}.click()`);
+  const confirmButton = `[...document.querySelectorAll('.ant-modal button')].find((b) => b.innerText.trim() === 'Parar')`;
+  await page.waitFor(`!!${confirmButton}`, 5000);
+  await page.evaluate(`${confirmButton}.click()`);
+}
 const button = (name) => `${control}?.querySelector('[data-app-run="${name}"]')`;
 const sidebarItem = (id) => `document.querySelector('[data-terminal-item="${id}"]')`;
 const panes = `[...document.querySelectorAll('[data-terminal-pane]')].filter((e) => e.checkVisibility()).length`;
@@ -85,7 +92,7 @@ try {
   console.log(`  ${at()} running: ${await page.evaluate(controlText)}`);
   check('…then "A correr" (the real /run opened a port)', running, JSON.stringify(await appRun(PROJECT)));
   const view = await appRun(PROJECT);
-  const port = view.ports?.[0];
+  const port = view.frontendPort ?? view.ports?.[0];
   check('the port is a link to http://localhost:<port>', await page.evaluate(`${control}.querySelector('a[data-app-run-port="${port}"]')?.href === 'http://localhost:${port}/'`), `ports ${JSON.stringify(view.ports)}`);
   check('…and the app answers there', await answers(port), `port ${port}`);
   check('no new terminal in the grid nor in GET /terminals', (await page.evaluate(panes)) === panesBefore && (await page.api('GET', '/terminals')).body.length === listedBefore);
@@ -102,7 +109,7 @@ try {
 
   // Parar → A parar… → Correr; the port closes; the other app is untouched.
   const stopAt = Date.now();
-  await page.evaluate(`${button('stop')}.click()`);
+  await stopConfirmed();
   check('Parar → "A parar…"', await page.waitFor(`${phaseIs('stopping')} && ${controlText}.includes('a parar')`, 10000), await page.evaluate(controlText));
   check('…then back to Correr', await page.waitFor(`${phaseIs('idle')} && !!${button('start')}`, 60000), await page.evaluate(controlText));
   console.log(`  ${at()} stopped in ${((Date.now() - stopAt) / 1000).toFixed(1)} s (≥ 20 s = the safety net closed it)`);
@@ -127,7 +134,7 @@ try {
   await page.evaluate(`${button('reveal')}.click()`);
   check('Ver terminal shows the hidden /run terminal', await page.waitFor(`!!${pane(hiddenId)} && ${pane(hiddenId)}.checkVisibility()`, 15000));
   await page.waitFor(`!!${button('stop')} || !!${button('start')}`, 5000);
-  if (await page.evaluate(`!!${button('stop')}`)) await page.evaluate(`${button('stop')}.click()`);
+  if (await page.evaluate(`!!${button('stop')}`)) await stopConfirmed();
   await page.waitFor(phaseIs('idle'), 40000);
 
   // The Workflow App itself: never the control.

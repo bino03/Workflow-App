@@ -90,6 +90,9 @@ describe('AppRunService (ADR 0030)', () => {
   let externals: DevPort[];
   let queries: DevPortQuery[];
   let killed: number[];
+  /** Ports whose `GET /` is an HTML page (ADR 0042), and every port asked. */
+  let pages: Set<number>;
+  let asked: number[];
   let clock: number;
   let service: AppRunService;
 
@@ -104,6 +107,10 @@ describe('AppRunService (ADR 0030)', () => {
         return query.owner ? [...below, ...orphans] : below;
       },
       killPid: async (pid) => void killed.push(pid),
+      servesPage: async (port) => {
+        asked.push(port);
+        return pages.has(port);
+      },
       allowedRoots: [root],
       selfPath: self,
       stopGraceMs: 300,
@@ -123,6 +130,8 @@ describe('AppRunService (ADR 0030)', () => {
     externals = [];
     queries = [];
     killed = [];
+    pages = new Set();
+    asked = [];
     clock = Date.parse('2026-11-12T10:00:00Z');
     service = build();
   });
@@ -254,6 +263,7 @@ describe('AppRunService (ADR 0030)', () => {
       startedAt: null,
       runningSince: '2026-11-12T08:00:00.000Z',
       ports: [5173, 8080],
+      frontendPort: 5173,
       error: null,
       external: true,
     });
@@ -303,6 +313,61 @@ describe('AppRunService (ADR 0030)', () => {
     expect(await service.get(bare)).toMatchObject({ phase: 'unavailable', external: false });
     await expectAppError(() => service.stop(bare), 'APPRUN_003');
     expect(killed).toEqual([]);
+  });
+
+  it('ADR 0042: the port to open is the one serving an HTML page, not the backend, even when the backend is lower', async () => {
+    externals = [
+      { port: 3000, pid: 10, process: 'java.exe' },
+      { port: 5173, pid: 11, process: 'node.exe' },
+    ];
+    pages.add(5173);
+    expect(await service.get(project)).toMatchObject({ ports: [3000, 5173], frontendPort: 5173 });
+  });
+
+  it('ADR 0042: no port serves a page (an API-only project) → the lowest; no ports → null', async () => {
+    externals = [
+      { port: 9000, pid: 10, process: 'java.exe' },
+      { port: 8080, pid: 11, process: 'java.exe' },
+    ];
+    expect((await service.get(project)).frontendPort).toBe(8080);
+    externals = [];
+    expect((await service.get(project)).frontendPort).toBeNull();
+  });
+
+  it('ADR 0042: a page is asked once per process; a port without one is asked again only after 30 s', async () => {
+    externals = [
+      { port: 5173, pid: 11, process: 'node.exe' },
+      { port: 8080, pid: 10, process: 'java.exe' },
+    ];
+    pages.add(5173);
+    await service.get(project);
+    await service.get(project);
+    expect(asked).toEqual([5173]);
+
+    pages.clear(); // 5173 still compiling its first page: falls back to the lowest, asks 8080
+    externals = [
+      { port: 5173, pid: 12, process: 'node.exe' },
+      { port: 8080, pid: 10, process: 'java.exe' },
+    ];
+    asked = [];
+    expect((await service.get(project)).frontendPort).toBe(5173);
+    expect(asked).toEqual([5173, 8080]);
+    pages.add(5173);
+    asked = [];
+    await service.get(project);
+    expect(asked).toEqual([]); // within 30 s: the "no page" is remembered
+    clock += 30_000;
+    expect((await service.get(project)).frontendPort).toBe(5173);
+    expect(asked).toEqual([5173]);
+  });
+
+  it('ADR 0042: a run of ours gets its frontendPort too, and loses it when it fails', async () => {
+    const { terminalId } = await service.start(project);
+    listen(terminalId!, 8080, 5174);
+    pages.add(5174);
+    expect(await service.get(project)).toMatchObject({ phase: 'running', ports: [8080, 5174], frontendPort: 5174 });
+    listen(terminalId!);
+    expect(await service.get(project)).toMatchObject({ phase: 'failed', frontendPort: null });
   });
 
   it('one run per project: a second Correr is APPRUN_001, also while the first is still being created', async () => {

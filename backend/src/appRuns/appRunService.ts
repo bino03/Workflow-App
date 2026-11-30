@@ -4,6 +4,7 @@ import { AppError } from '../common/errors.js';
 import { isInsideRoot, resolveAllowedPath } from '../folders/cwdPolicy.js';
 import { killProcessById } from '../common/processTree.js';
 import type { DevPort, DevPortQuery } from '../preview/listeningPorts.js';
+import { servesPage } from './pageProbe.js';
 import type { CreateAppRunTerminal, TerminalView } from '../terminals/terminalsService.js';
 import type { AppRunError, AppRunUnavailableReason, AppRunView } from './appRun.schemas.js';
 
@@ -38,6 +39,8 @@ export type AppRunServiceDeps = {
   /** How often a stop checks the ports. Default 1 s. */
   stopPollMs?: number;
   now?: () => Date;
+  /** Whether a port answers `GET /` with an HTML page (ADR 0042). Default: a real request to localhost. */
+  servesPage?: (port: number) => Promise<boolean>;
 };
 
 type Entry = {
@@ -47,8 +50,12 @@ type Entry = {
   startedAt: Date;
   runningSince: Date | null;
   ports: number[];
+  frontendPort: number | null;
   error: AppRunError | null;
 };
+
+/** A port that served no page is asked again after this long — a dev server may still be compiling its first page. */
+const NO_PAGE_RETRY_MS = 30_000;
 
 /** The size of the hidden terminal; "Ver terminal" resizes it to the grid's when it is shown. */
 const HIDDEN_SIZE = { cols: 120, rows: 32 };
@@ -80,6 +87,8 @@ export class AppRunService {
   private readonly selfPath: string;
   private readonly hasRunAndStop: (path: string) => boolean;
   private readonly now: () => Date;
+  /** Per `pid:port`: served a page, and when that was asked. A page is a page for the life of the process. */
+  private readonly pages = new Map<string, { page: boolean; at: number }>();
 
   constructor(private readonly deps: AppRunServiceDeps) {
     this.selfPath = realOrSelf(deps.selfPath);
@@ -100,7 +109,7 @@ export class AppRunService {
       const external = await this.externalPorts(path);
       if (external.length > 0) {
         if (ours) await this.discard(ours);
-        return externalView(path, external);
+        return externalView(path, external, await this.frontendOf(external));
       }
     }
     return ours ? view(ours) : idleView(path, unavailable);
@@ -122,7 +131,7 @@ export class AppRunService {
       if (existing) await this.discard(existing);
       // Already running outside the app: nothing to start, it is shown as it is (ADR 0041).
       const external = await this.externalPorts(path);
-      if (external.length > 0) return externalView(path, external);
+      if (external.length > 0) return externalView(path, external, await this.frontendOf(external));
       const terminal = await this.deps.terminals.createAppRun({ cwd: path, label: `${basename(path)} · run`, ...HIDDEN_SIZE });
       const entry: Entry = {
         path,
@@ -131,6 +140,7 @@ export class AppRunService {
         startedAt: this.now(),
         runningSince: null,
         ports: [],
+        frontendPort: null,
         error: null,
       };
       this.runs.set(key, entry);
@@ -211,7 +221,9 @@ export class AppRunService {
       this.fail(entry, entry.phase === 'running' ? 'ports-gone' : 'exited');
       return;
     }
-    const ports = await this.currentPorts(entry);
+    const found = await this.currentDevPorts(entry);
+    const ports = found.map((p) => p.port);
+    if (ports.length > 0) entry.frontendPort = await this.frontendOf(found);
     if (entry.phase === 'starting') {
       if (ports.length > 0) {
         Object.assign(entry, { phase: 'running', runningSince: this.now(), ports });
@@ -243,6 +255,27 @@ export class AppRunService {
     return this.deps.devPorts({ owner: { path, when: 'always' } });
   }
 
+  /**
+   * The port to open (ADR 0042): the first, lowest first, whose process serves an HTML page at `/`; else the lowest.
+   * Remembered per process, so a running app is not asked again on every poll.
+   */
+  private async frontendOf(found: DevPort[]): Promise<number | null> {
+    const byPort = [...new Map(found.map((p) => [p.port, p])).values()].sort((a, b) => a.port - b.port);
+    if (byPort.length === 0) return null;
+    if (this.pages.size > 256) this.pages.clear();
+    const now = this.now().getTime();
+    for (const { port, pid } of byPort) {
+      const key = `${pid}:${port}`;
+      let known = this.pages.get(key);
+      if (!known || (!known.page && now - known.at >= NO_PAGE_RETRY_MS)) {
+        known = { page: await (this.deps.servesPage ?? servesPage)(port), at: now };
+        this.pages.set(key, known);
+      }
+      if (known.page) return port;
+    }
+    return byPort[0]!.port;
+  }
+
   private async currentPorts(entry: Entry): Promise<number[]> {
     return (await this.currentDevPorts(entry)).map((p) => p.port);
   }
@@ -260,7 +293,7 @@ export class AppRunService {
   }
 
   private fail(entry: Entry, error: AppRunError): void {
-    Object.assign(entry, { phase: 'failed', error, ports: [] });
+    Object.assign(entry, { phase: 'failed', error, ports: [], frontendPort: null });
     this.deps.log?.warn({ path: entry.path, error }, 'app run failed');
   }
 
@@ -296,12 +329,13 @@ function view(entry: Entry): AppRunView {
     startedAt: entry.startedAt.toISOString(),
     runningSince: entry.runningSince?.toISOString() ?? null,
     ports: entry.ports,
+    frontendPort: entry.frontendPort,
     error: entry.error,
     external: false,
   };
 }
 
-function externalView(path: string, ports: DevPort[]): AppRunView {
+function externalView(path: string, ports: DevPort[], frontendPort: number | null): AppRunView {
   const started = ports.map((p) => p.startedAt).filter((t): t is number => t !== undefined);
   return {
     path,
@@ -311,6 +345,7 @@ function externalView(path: string, ports: DevPort[]): AppRunView {
     startedAt: null,
     runningSince: started.length > 0 ? new Date(Math.min(...started)).toISOString() : null,
     ports: [...new Set(ports.map((p) => p.port))].sort((a, b) => a - b),
+    frontendPort,
     error: null,
     external: true,
   };
@@ -325,6 +360,7 @@ function idleView(path: string, unavailableReason: AppRunUnavailableReason | nul
     startedAt: null,
     runningSince: null,
     ports: [],
+    frontendPort: null,
     error: null,
     external: false,
   };

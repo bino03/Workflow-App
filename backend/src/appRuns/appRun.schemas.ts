@@ -23,6 +23,11 @@ export type AppRunView = {
   /** The first port seen — what "A correr · 12 min" counts from. */
   runningSince: string | null;
   ports: number[];
+  /**
+   * The port to open in the browser (ADR 0042): the first that answers `GET /` with an HTML page, else the lowest;
+   * `null` without ports. The others (a backend, a websocket) are in `ports` but not offered.
+   */
+  frontendPort: number | null;
   error: AppRunError | null;
   /**
    * Running, but not from a Correr here: the project's own processes were already listening (ADR 0041). No terminal;

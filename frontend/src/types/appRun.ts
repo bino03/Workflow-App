@@ -17,6 +17,8 @@ export type AppRunView = {
   /** A primeira porta vista. */
   runningSince: string | null;
   ports: number[];
+  /** A porta a abrir no browser: a que serve uma página HTML (o frontend), senão a mais baixa (ADR 0042). */
+  frontendPort: number | null;
   error: AppRunError | null;
   /** A correr, mas não por um Correr daqui: já estava de pé (ADR 0041). Sem terminal; o Parar mata os processos. */
   external: boolean;

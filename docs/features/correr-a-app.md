@@ -144,6 +144,10 @@ type AppRunView = {
 > **Desvio (2026-11-30, [[../adr/0041-app-ja-a-correr-fora-da-app|ADR 0041]]):** uma app que já corre fora da Workflow App
 > (arrancada noutra conversa) aparece logo como "fora · <tempo>" com o Abrir de cada porta; o Correr não lança nada e o
 > Parar mata pelo PID os processos do projeto que escutam.
+>
+> **Desvio (2026-11-30, [[../adr/0042-so-a-porta-do-frontend|ADR 0042]]):** a correr, só dois botões: **Parar** (com
+> confirmação "Parar a app?") e **Abrir** a porta do frontend (a que serve uma página HTML em `/`); o backend já não se
+> oferece para abrir.
 
 - **Onde vive:** página Terminais, cabeçalho "Terminais · N abertos" — hoje dentro de
   `frontend/src/components/terminals/TerminalGrid.tsx`; passa para `TerminalsHeader.tsx`, usado pela grelha

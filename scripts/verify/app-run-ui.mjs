@@ -42,7 +42,8 @@ const toast = `document.querySelector('.ant-notification-notice')?.innerText ?? 
 let fake = null;
 let revealId = null;
 const gets = { count: 0 };
-const view = (over) => ({ path: BETA, phase: 'idle', unavailableReason: null, terminalId: null, startedAt: null, runningSince: null, ports: [], error: null, external: false, ...over });
+const stops = { count: 0 };
+const view = (over) => ({ path: BETA, phase: 'idle', unavailableReason: null, terminalId: null, startedAt: null, runningSince: null, ports: [], frontendPort: null, error: null, external: false, ...over });
 const json = (value) => Buffer.from(JSON.stringify(value)).toString('base64');
 const trace = [];
 const t0 = Date.now();
@@ -55,6 +56,7 @@ page.on('Fetch.requestPaused', ({ requestId, request }) => {
     gets.count++;
     return void fulfill(fake);
   }
+  if (request.method === 'POST' && url.pathname === '/api/app-runs/stop') stops.count++;
   if (request.method === 'POST' && url.pathname === '/api/app-runs/reveal' && revealId) return void fulfill({ terminalId: revealId });
   return void page.send('Fetch.continueRequest', { requestId });
 });
@@ -101,15 +103,24 @@ try {
   check('starting: arc + "a arrancar…" + Parar', await page.waitFor(`${phaseIs('starting')} && ${statusText} === 'a arrancar…' && !!${control}.querySelector('.state-icon.is-work') && !!${button('stop')}`, 15000));
 
   const since = new Date(Date.now() - 12 * 60_000 + 8_000).toISOString(); // 11 min 52 s ago
-  fake = view({ phase: 'running', terminalId: 'run-1', startedAt: since, runningSince: since, ports: [5173, 7400] });
-  check('running: dot + "11 min" + Parar + :5173 + :7400', await page.waitFor(`${phaseIs('running')} && ${statusText} === '11 min' && /Parar :5173 :7400$/.test(${controlText}) && !!${control}.querySelector('.state-icon.is-run')`, 10000), await page.evaluate(controlText));
-  check('running: the ports are links to localhost', await page.evaluate(`[...${control}.querySelectorAll('a[data-app-run-port]')].map((a) => a.href + ' ' + a.target).join() === 'http://localhost:5173/ _blank,http://localhost:7400/ _blank'`));
+  // ADR 0042: the backend listens on 3000 (lower), the front-end on 5173 — only the front-end is offered.
+  fake = view({ phase: 'running', terminalId: 'run-1', startedAt: since, runningSince: since, ports: [3000, 5173], frontendPort: 5173 });
+  check('running: dot + "11 min" + only two buttons, Parar and :5173', await page.waitFor(`${phaseIs('running')} && ${statusText} === '11 min' && /Parar :5173$/.test(${controlText}) && ${control}.querySelectorAll('button, a').length === 2 && !!${control}.querySelector('.state-icon.is-run')`, 10000), await page.evaluate(controlText));
+  check('running: the front-end port is a link to localhost, the backend is not offered', await page.evaluate(`[...${control}.querySelectorAll('a[data-app-run-port]')].map((a) => a.href + ' ' + a.target).join() === 'http://localhost:5173/ _blank'`));
   check('running: Parar is enabled', await page.evaluate(`!${button('stop')}.disabled`));
+
+  // Parar asks first; Cancelar stops nothing.
+  const dialog = `document.querySelector('.ant-modal-confirm, .ant-modal')`;
+  await page.evaluate(`${button('stop')}.click()`);
+  check('Parar opens a confirmation "Parar a app?" with a Parar button', await page.waitFor(`!!${dialog} && ${dialog}.innerText.includes('Parar a app?') && [...${dialog}.querySelectorAll('button')].some((b) => b.innerText.trim() === 'Parar')`, 5000), await page.evaluate(`${dialog}?.innerText ?? 'no dialog'`));
+  check('… which says /stop is typed into the run', await page.evaluate(`${dialog}.innerText.includes('/stop')`));
+  await page.evaluate(`[...${dialog}.querySelectorAll('button')].find((b) => b.innerText.trim() === 'Cancelar').click()`);
+  check('Cancelar: the dialog goes and no stop was sent', (await page.waitFor(`!document.querySelector('.ant-modal-wrap:not([style*="display: none"]) .ant-modal')`, 5000)) && stops.count === 0, `stops ${stops.count}`);
   const pollsBefore = gets.count;
   check('the time goes up by itself (11 → 12 min)', await page.waitFor(`${statusText} === '12 min'`, 25000), await page.evaluate(statusText));
   check('… with the same answer from the backend', gets.count >= pollsBefore);
 
-  fake = view({ phase: 'running', terminalId: 'run-1', startedAt: since, runningSince: new Date(Date.now() - 65 * 60_000 - 30_000).toISOString(), ports: [5173] }); // the clock ticks every 15 s
+  fake = view({ phase: 'running', terminalId: 'run-1', startedAt: since, runningSince: new Date(Date.now() - 65 * 60_000 - 30_000).toISOString(), ports: [5173], frontendPort: 5173 }); // the clock ticks every 15 s
   check('over an hour: "1 h 05 min", one Abrir tile', await page.waitFor(`${statusText} === '1 h 05 min' && /Parar :5173$/.test(${controlText})`, 10000), await page.evaluate(controlText));
 
   // ── The sidebar hidden: the same actions, as a column of icon buttons ──
@@ -119,8 +130,12 @@ try {
   await page.waitFor(`${sidebar}.offsetWidth > 200`);
 
   // ADR 0041: already running outside the app — "fora · <time>", Parar and Abrir, no terminal.
-  fake = view({ phase: 'running', runningSince: new Date(Date.now() - 125 * 60_000).toISOString(), ports: [5173, 8080], external: true });
-  check('external: "fora · 2 h 0x min" (the clock ticks every 15 s) + Parar + :5173 + :8080', await page.waitFor(`/^fora · 2 h 0[45] min$/.test(${statusText}) && /Parar :5173 :8080$/.test(${controlText}) && ${control}.dataset.appRunExternal === 'true'`, 10000), await page.evaluate(controlText));
+  fake = view({ phase: 'running', runningSince: new Date(Date.now() - 125 * 60_000).toISOString(), ports: [5173, 8080], frontendPort: 5173, external: true });
+  check('external: "fora · 2 h 0x min" (the clock ticks every 15 s) + Parar + :5173 only', await page.waitFor(`/^fora · 2 h 0[45] min$/.test(${statusText}) && /Parar :5173$/.test(${controlText}) && ${control}.dataset.appRunExternal === 'true'`, 10000), await page.evaluate(controlText));
+  await page.evaluate(`${button('stop')}.click()`);
+  check('external: the confirmation names every port whose processes are ended', await page.waitFor(`!!${dialog} && /fora da Workflow App/.test(${dialog}.innerText) && /:5173, :8080/.test(${dialog}.innerText)`, 5000), await page.evaluate(`${dialog}?.innerText ?? 'no dialog'`));
+  await page.evaluate(`[...${dialog}.querySelectorAll('button')].find((b) => b.innerText.trim() === 'Cancelar').click()`);
+  await page.waitFor(`!document.querySelector('.ant-modal-wrap:not([style*="display: none"]) .ant-modal')`, 5000);
 
   fake = view({ phase: 'stopping', terminalId: 'run-1', startedAt: since, runningSince: since, ports: [5173] });
   check('stopping: "a parar…" and Parar disabled', await page.waitFor(`${phaseIs('stopping')} && ${statusText} === 'a parar…' && ${button('stop')}.disabled`, 10000));

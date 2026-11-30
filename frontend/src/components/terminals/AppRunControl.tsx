@@ -3,6 +3,7 @@ import { Tooltip } from 'antd';
 import { BorderOutlined, CaretRightOutlined, CodeOutlined, ExportOutlined } from '@ant-design/icons';
 import { ErrorHandler } from '@/errors/errorHandler';
 import { useAppRun } from '@/hooks/useAppRun';
+import { useConfirm } from '@/hooks/useConfirm';
 import type { AppRunError, AppRunView } from '@/types/appRun';
 
 type AppRunControlProps = {
@@ -112,6 +113,7 @@ export function AppRunControl({ path, onReveal, compact = false }: AppRunControl
   const { view, start, stop, reveal } = useAppRun(path);
   const [busy, setBusy] = useState(false);
   const now = useMinuteClock(view?.phase === 'running');
+  const confirm = useConfirm();
 
   if (!view || view.phase === 'unavailable') return null;
 
@@ -126,9 +128,18 @@ export function AppRunControl({ path, onReveal, compact = false }: AppRunControl
     }
   };
 
-  const { phase, ports } = view;
+  const { phase, ports, frontendPort } = view;
   const status = statusOf(view, now);
-  const portList = ports.length ? ` · ${ports.map((p) => `:${p}`).join(', ')}` : '';
+  const portList = frontendPort ? ` · :${frontendPort}` : '';
+  const askStop = () =>
+    confirm({
+      title: 'Parar a app?',
+      actionLabel: 'Parar',
+      message: view.external
+        ? `Foi arrancada fora da Workflow App: os processos do projeto que escutam em ${ports.map((p) => `:${p}`).join(', ')} são terminados.`
+        : 'Escreve /stop no terminal do /run. Se as portas não fecharem em 20 s, os processos do projeto são terminados.',
+      onConfirm: () => act(stop),
+    });
   const statusLine = phase === 'running' ? `A correr${view.external ? ' (arrancada fora da app)' : ''} · ${status.text}${portList}` : `App ${status.text}`;
   const canStart = phase === 'idle' || phase === 'failed';
 
@@ -145,7 +156,7 @@ export function AppRunControl({ path, onReveal, compact = false }: AppRunControl
         icon={<BorderOutlined />}
         tone={phase === 'running' ? 'on' : undefined}
         disabled={busy || phase === 'stopping'}
-        onClick={() => void act(stop)}
+        onClick={askStop}
         compact={compact}
         tooltip={`${statusLine} — Parar`}
         data={{ 'data-app-run': 'stop' }}
@@ -165,12 +176,19 @@ export function AppRunControl({ path, onReveal, compact = false }: AppRunControl
         data={{ 'data-app-run': 'reveal' }}
       />,
     );
-  } else if (phase === 'running' && ports.length > 0) {
-    for (const port of ports) {
-      actions.push(
-        <QuickAction key={port} label={`:${port}`} icon={<ExportOutlined />} href={`http://localhost:${port}`} compact={compact} tooltip={`Abrir :${port} no browser`} data={{ 'data-app-run-port': port }} />,
-      );
-    }
+  } else if (phase === 'running' && frontendPort) {
+    // Só o frontend: o backend e outras portas estão em `ports`, mas não há nada para abrir lá (ADR 0042).
+    actions.push(
+      <QuickAction
+        key="open"
+        label={`:${frontendPort}`}
+        icon={<ExportOutlined />}
+        href={`http://localhost:${frontendPort}`}
+        compact={compact}
+        tooltip={`Abrir :${frontendPort} no browser`}
+        data={{ 'data-app-run-port': frontendPort }}
+      />,
+    );
   } else if (!compact) {
     // Fica o lugar do Abrir, desligado, para os botões não saltarem quando a app arranca.
     actions.push(<QuickAction key="open" label="Abrir" icon={<ExportOutlined />} disabled compact={compact} />);
