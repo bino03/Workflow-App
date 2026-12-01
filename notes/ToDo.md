@@ -20,6 +20,25 @@ quando levar várias sessões).
 
 ---
 
+## Estruturas de interface no /create
+
+Lado da app de um item do ToDo do **Workflow** ("Pré-visualização da estrutura da interface no `/create`", secção
+"Frontend sem cara de IA"), onde estão as decisões. O catálogo vive em `library/frontend/structures/` do Workflow
+(passo 1 de lá) e esta parte depende dele.
+
+- [ ] `sonnet` **Esboço nas perguntas da criação guiada**: o `questionSchema` (`backend/src/guided/guided.schemas.ts:14`)
+  e o tipo `Question` do frontend não têm o campo `preview` das opções da `AskUserQuestion`, por isso a app deita-o
+  fora. Aceitá-lo (opcional, texto) e mostrá-lo no `QuestionCard` como bloco monoespaçado da opção em foco ou
+  escolhida, como faz o terminal. Teste de rotas + cenário no browser. (pedido do dono, 2026-12-01)
+- [ ] `opus` **Biblioteca → Designs com "Identidades" e "Estruturas"** (o dono: *"dentro de biblioteca já existe a
+  parte dos designs, talvez fosse melhor criar algo dentro dos design, que separasse o que já tenho da nova parte
+  estruturas"*): o ecrã Designs divide-se nos temas de hoje e nas estruturas do catálogo, com a maqueta de cada
+  opção desenhada; durante uma criação guiada, um botão abre as Estruturas ao lado das perguntas. Backend lê o
+  catálogo como lê os temas (só leitura, ADR 0005). ⚠️ Por decidir quando o catálogo existir: como se desenha a
+  maqueta (iframe isolado com o HTML do catálogo, ou componentes React) e onde fica o botão na criação guiada.
+
+---
+
 ## Manutenção
 
 - [ ] `sonnet` Vigiar o node-pty 1.2.0-beta.18 ([[../docs/adr/0029-node-pty-beta-1-2|ADR 0029]], `proposto`): (1) quando sair a **1.2 estável**, subir (`npm view node-pty dist-tags`), correr a suite e passar o ADR a `aceite`; (2) confirmar no uso real (dias de terminais a abrir/fechar) que o backend não morre sem erro JS — se morrer, procurar no stderr a asserção `uv_fs_close` ([[../docs/backend-conventions]] → node-pty). Resta um SIGABRT raro só em `--pool=threads` (2/24; forks 4/4). Investigação completa em `notes/roadmap/plans/archive/2026-11-08-teste-worker-intermitente.md`. (encontrado pelo /implement-todo, 2026-11-01; reduzido a vigiar a 2026-11-12) · **Verificado 2026-11-21: ainda beta** (`latest` 1.1.0, `beta` 1.2.0-beta.18; o pacote não é publicado desde 2026-10-23; antes verificado a 2026-11-19).
