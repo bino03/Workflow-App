@@ -238,6 +238,29 @@ verifica a olho.
 > Escrever aqui, sem suavizar, o que **não** está coberto (ex.: "ninguém testa SQL nem mapeamentos — as
 > migrações só se provam ao arrancar"), para não se assumir cobertura que não existe.
 
+## Hook guard-shell (Claude Code)
+
+✅ Desde 2026-12-01. `.claude/settings.json` liga um hook `PreToolUse` ao Bash: `.claude/hooks/guard-shell.mjs`
+lê o comando antes de correr e **recusa-o**, com a forma que funciona, quando é uma destas:
+
+| Recusa | Porquê | Em vez disso |
+|---|---|---|
+| `python`/`python3`/`py` sem um Python 3 a responder | Nesta máquina é o alias da Microsoft Store: sai sem fazer nada | Script num ficheiro (Write) + `node <ficheiro>` |
+| Heredoc para um interpretador (`node - <<'EOF'`) | Backticks, `${…}`, `\'` e regex partem o comando | Idem |
+| Heredoc com `\` no corpo | A ferramenta Bash perde as barras (`C:\Users` → `C:Users`) | Write ou Edit |
+| `node -e "…"` com backticks | Entre aspas duplas a bash faz substituição de comando | Script num ficheiro |
+| `sed -i`/`perl -pi` num `.md` | Os pipes das tabelas (simples ou escapados) partem o padrão | Edit |
+
+- Cada caso recusado vem de uma entrada do [[learning]] que se repetiu **depois** de escrita (o `python`
+  quatro vezes, os heredocs mais de cinco).
+- Falha aberta: um erro dentro do hook deixa o comando correr.
+- Testes: `node --test .claude/hooks/guard-shell.test.mjs` (25/25 a 2026-12-01; recusado ao vivo nesta data:
+  `python3 --version` e `node -e` com backticks).
+- O corpo de um heredoc é dados, não comandos: só a regra das barras o lê. Um work log que falava de
+  `` `python3` `` foi recusado ao vivo antes desta correção.
+- Vem do molde do Workflow (`library/blueprint/root/guard-shell.mjs.tpl`): uma correção faz-se lá e passa
+  para aqui pelo `/upgrade-project`. Para o desligar ou rever: `/hooks` no Claude Code.
+
 ## Relacionado
 
 [[environment]] · [[architecture]]
