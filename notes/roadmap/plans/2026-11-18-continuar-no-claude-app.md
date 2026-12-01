@@ -19,5 +19,7 @@
 3. [ ] `opus` Pôr na 7400 + verificação real no Claude app, com o dono — em curso (2026-11-23: código já com push; o dono autorizou o rebuild/reinício da 7400 por mim)
 
 ## Próximo passo
+2026-12-01: retomado pelo `/implement-todo`. A 7400 estava em baixo e não havia nenhum `guided-control` novo desde 27/10 (a verificação nunca chegou a ser feita). Arrancada outra vez pelo `/run` desta sessão (`npm run dev`, backend + frontend, código em `46fe113`; health 200 nas três). À espera de o dono fazer a criação real.
+2026-11-30: retomado pelo `/implement-todo`. A 7400 está agora em `npm run dev` (arrancada pelo `/run` desta sessão, código em `798820d`, que inclui `f02d331`; health 200). Fica à espera de o dono fazer a criação real; depois o Claude lê `~/.workflow-app/guided-control/<id>.json`, o `.jsonl` e o feed.
 2026-11-28: a 7400 voltou a arrancar com o build de `f02d331` (`npm start` numa janela própria, health 200). Retomado pelo `/implement-todo`: o dono faz a verificação e o Claude lê o `.jsonl`, o `guided-control/<id>.json` e o feed.
 Tarefa 3, com o dono: (commit + push já feitos) reiniciar o backend da 7400 (mata os terminais — o dono escolhe o momento), uma criação real → Continuar no Claude app → pergunta, permissão aprovada **e uma recusada** no app → ver o feed (Manter aberto) e o aviso (Esconder aqui). Confirmar o formato da recusa no `.jsonl` (`permissionDecision.decision: reject`?).
