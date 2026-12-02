@@ -226,8 +226,10 @@ Lida do disco a cada pedido, só leitura ([[adr/0005-biblioteca-lida-do-disco]];
 |---|---|---|---|---|---|
 | GET | `/api/library/stacks` | sessão | `library/stacks/<id>/STACK.md` | `{id, name, layer, technologies, pairsWith, providesSkills, …comum}` | `AUTH_002` · `LIBRARY_001` |
 | GET | `/api/library/themes` | sessão | `library/frontend/themes/<id>/THEME.md` + `tokens.md` | `{id, name, mode, density, suits, frontendStacks, fonts, tokens, …comum}` | `AUTH_002` · `LIBRARY_001` |
+| GET | `/api/library/structures` | sessão | `library/frontend/structures/<parte>/AXIS.md` + `<opção>.md` + `_maqueta.css` | `{entries: StructureAxis[], invalid, mockupCss}` — abaixo | `AUTH_002` · `LIBRARY_001` |
 | GET | `/api/library/skills` | sessão | `library/skills/**` e `library/stacks/<id>/skills/**` | `{name, category, appliesWhen, description, stack, …comum}` | `AUTH_002` · `LIBRARY_001` |
 
+- **Estruturas** ([[adr/0043-maquetas-das-estruturas-num-iframe-isolado]]): `StructureAxis` = `{id, name, header, question, order, updated, path, options}`, pela ordem do `/create`; cada opção = `{id, axis, name, summary, suits, notSuits, sketch, mockup, whenToChoose, whenNot, inProject, …comum}` — `sketch` (o ```text de `## Esboço`), `mockup` (o ```html de `## Maqueta`, **só** para um iframe isolado), `inProject` (Markdown de `## No projeto`); uma secção em falta é `null`/`[]`. `mockupCss` = o texto de `_maqueta.css` ou `null`. Sem pasta `structures/` → listas vazias, não um erro. Um `AXIS.md` partido leva as opções da parte para `invalid`; uma opção partida, ou com `axis` ≠ pasta, vai sozinha.
 - **Comum**: `maturity` (`proven`/`partial`/`draft`: os três chips do ecrã), `maturityRaw` (o valor escrito
   no manifesto, mostrado na tag), `updated` (string ou `null`), `path` (caminho absoluto do manifesto).
 - **Maturidade normalizada**: stacks `proven`/`partial`/`planned`, designs `proven`/`adapted`/`draft`,
@@ -363,7 +365,7 @@ Genérico: estas rotas **não começam** sessões — quem começa é a rota do 
 - **`GuidedView`** = `{id, purpose: 'create' | 'upwork', status, terminalId, createdAt, mode, remote, display, pending, result, error}`.
   `remote` (ADR 0033) = a sessão responde também no Claude app; o `status` continua o real (uma pergunta ou permissão
   à espera no app lê-se `needs-you`, porque o hook não a apanha). `display`: `'hidden'`/`'open'` com `remote`, senão `null`. `pending`:
-  `{requestId, type: 'question', questions: [{question, header, multiSelect, options: [{label, description}]}]}` ·
+  `{requestId, type: 'question', questions: [{question, header, multiSelect, options: [{label, description, preview?}]}]}` (`preview`: o esboço da opção, texto, cortado a 8000 — um maior nunca deita fora a pergunta) ·
   `{requestId, type: 'permission', tool, summary}` (o comando, ou o caminho — nunca o conteúdo a escrever) · `null`.
   `result`: o `result.json` validado (contrato do Workflow, `skill-create.md` → "Modo app").
 - **`FeedEntry`** (`guided/transcriptFeed.ts`): `{id, type: 'assistant-text', markdown, at}` ·

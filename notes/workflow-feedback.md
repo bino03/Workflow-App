@@ -27,6 +27,10 @@ projeto inventou (→ `/harvest-project` no Workflow).
 
 ## Abertas
 
+- **2026-12-02 — Quatro opções do catálogo de estruturas com YAML inválido (`summary: … : …`), outra vez o problema de 2026-11-28** · `library/frontend/structures/densidade/*.md` e `pagina-inicial/{hoje,lista-principal}.md` (Workflow) · tipo: errado
+  - O que aconteceu: o `GET /api/library/structures` (ADR 0043) lê o frontmatter com um parser YAML a sério e recusou as quatro ("Nested mappings are not allowed"). Os leitores do próprio Workflow (`tools/lib/render.mjs`, `tools/structures-gallery.mjs`, `tools/audit-library.mjs`) leem linha a linha e não davam por nada, por isso o `/create` e a galeria funcionavam.
+  - Como se resolveu: `": "` passou a `" — "` nos quatro `summary`. Aspas não serviam, porque os leitores linha a linha guardavam-nas no texto. O `audit-library.mjs` passou a recusar `": "` no `name`/`summary` das opções. **Por resolver na origem**: um só leitor de frontmatter, YAML a sério, para todos os tools, para a mesma coisa não voltar a passar noutro sítio.
+
 - **2026-11-28 — Duas skills da biblioteca com frontmatter YAML inválido, e o `audit-library` não o apanha** · `library/skills/process/skill-run.md` e `skill-plan-feature.md` (Workflow), regra `FRONTMATTER` de `tools/audit-library.mjs` · tipo: errado
   - O que aconteceu: a tab Skills da Biblioteca mostrava "2 manifesto(s) com erro" (`Nested mappings are not allowed in compact mappings`). As duas `description` não têm aspas e trazem um ": " a meio ("para parar: /stop" e "não guarda estado: o progresso"), e o YAML lê isso como uma chave dentro de outra. Vieram de commits do Workflow de 2026-11-13. O auditor dava 0/0 porque lê o frontmatter sem fazer parse YAML de verdade.
   - Como se resolveu: corrigido na origem, com o texto reescrito sem ": ". Uma varredura com o mesmo parser da app (`yaml`) a todos os `.md` do Workflow só deixa o `stacks/_TEMPLATE/STACK.md`, que é o molde, com marcadores de propósito, e que a app ignora. **Falta:** a regra `FRONTMATTER` do auditor fazer parse YAML a sério, para isto não voltar a passar.

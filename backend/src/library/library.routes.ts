@@ -12,5 +12,6 @@ export type LibraryRoutesOptions = {
 export async function libraryRoutes(app: FastifyInstance, { libraryService }: LibraryRoutesOptions): Promise<void> {
   app.get('/api/library/stacks', async () => libraryService.stacks());
   app.get('/api/library/themes', async () => libraryService.themes());
+  app.get('/api/library/structures', async () => libraryService.structures());
   app.get('/api/library/skills', async () => libraryService.skills());
 }

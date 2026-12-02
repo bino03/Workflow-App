@@ -64,6 +64,19 @@ fim usa-o; a revisão da importação pode passar a usá-lo).
   enviada leva o label **tal como veio** (é por ele que o Claude a reconhece).
 - **"Outro"** é sempre a última opção (o Claude Code junta-a sempre); escolhida, abre por baixo um `TextArea`
   (`autoSize` 1–6, até 4000). Numa única, escolher "Outro" limpa a outra; numa múltipla, soma-se.
+- **Esboço** (2026-12-02; opções com `preview`, como as perguntas de estrutura do `/create`): por baixo das opções,
+  uma legenda "Esboço: <label>" (12 `text-3`) e um `pre.option-preview` — Geist Mono 12/17, fundo `bg`, borda
+  `border`, raio `md`, `white-space: pre` (nunca quebra linhas), scroll dentro da caixa (até 420 px de altura; num
+  telemóvel, para o lado, sem alargar a página: o `fieldset` e a `figure` levam `min-w-0`). Mostra o da opção em
+  foco (rato ou teclado); sem foco, o da escolhida; sem escolha, o da primeira com esboço — como o terminal, que abre
+  com a primeira em foco. Uma opção sem esboço ("Decidir depois") não o apaga. **Os caracteres que a Geist Mono não
+  tem** (`▸`, `◯`…) vêm de outra fonte com outra largura e entortavam as caixas: cada um vai numa célula
+  `.sketch-cell` de `1ch` (emoji `2ch`), como num terminal. Verificado por `scripts/verify/guided-question-preview.mjs`
+  (17/17).
+- **"Ver desenhadas"** ([[../../../adr/0043-maquetas-das-estruturas-num-iframe-isolado]]): à direita da legenda do esboço,
+  link `accent` 12.5/600, só quando a parte da pergunta está no catálogo (pelo `header` ou pela pergunta). Abre o
+  `StructuresDrawer` (`medium`, **sem máscara**, para a pergunta continuar à mão): as opções que a pergunta oferece
+  primeiro, as outras com a tag "Fora desta pergunta"; cada uma com a maqueta (`StructureDetails`).
 - Várias perguntas no mesmo cartão, **um** botão **Responder** (`primary`, à direita), ativo só quando todas têm
   resposta.
 

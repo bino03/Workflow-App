@@ -55,6 +55,30 @@ export const skillManifestSchema = z.object({
   updated,
 });
 
+/** `library/frontend/structures/<part>/AXIS.md` — one part of the interface structure (catalog README). */
+export const structureAxisManifestSchema = z.object({
+  kind: z.literal('structure-axis'),
+  id: text,
+  name: text,
+  header: text,
+  question: text,
+  order: z.coerce.number().int(),
+  updated,
+});
+
+/** `library/frontend/structures/<part>/<option>.md` — one option of a part. */
+export const structureOptionManifestSchema = z.object({
+  kind: z.literal('structure-option'),
+  axis: text,
+  id: text,
+  name: text,
+  summary: z.string().default(''),
+  status: z.enum(['proven', 'adapted', 'prospective']),
+  suits: list,
+  'not-suits': list,
+  updated,
+});
+
 type Common = {
   maturity: Maturity;
   /** The value written in the manifest, shown in the tag. */
@@ -121,6 +145,41 @@ export type SkillEntry = Common & {
   /** Set for skills that live inside a stack (`stacks/<id>/skills/`). */
   stack: string | null;
 };
+
+/**
+ * One option of an interface-structure part, with the sections of its body read by title (catalog README → "Forma
+ * de cada parte"). A missing section is `null` / `[]`, never an invalid option. Mirrored in `frontend/src/types/library.ts`.
+ */
+export type StructureOption = Common & {
+  id: string;
+  axis: string;
+  name: string;
+  summary: string;
+  suits: string[];
+  notSuits: string[];
+  /** `## Esboço`, the ```text block: what `/create` sends as the question's `preview`. */
+  sketch: string | null;
+  /** `## Maqueta`, the ```html block. Drawn only inside a sandboxed iframe (ADR 0043), never in the app's DOM. */
+  mockup: string | null;
+  whenToChoose: string[];
+  whenNot: string[];
+  /** `## No projeto`, as Markdown: what `/create` writes into the project's references. */
+  inProject: string | null;
+};
+
+export type StructureAxis = {
+  id: string;
+  name: string;
+  header: string;
+  question: string;
+  order: number;
+  updated: string | null;
+  path: string;
+  options: StructureOption[];
+};
+
+/** The catalog: the parts in their `/create` order, and the shared neutral `_maqueta.css` (`null` if missing). */
+export type StructureCatalog = LibraryList<StructureAxis> & { mockupCss: string | null };
 
 /** A manifest that could not be read — listed, never fatal (ADR 0005). */
 export type InvalidEntry = { path: string; message: string };

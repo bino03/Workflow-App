@@ -1,26 +1,28 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ErrorHandler } from '@/errors/errorHandler';
-import { getSkills, getStacks, getThemes } from '@/services/libraryService';
-import type { LibraryList, SkillEntry, StackEntry, ThemeEntry } from '@/types/library';
+import { getSkills, getStacks, getStructures, getThemes } from '@/services/libraryService';
+import type { LibraryList, SkillEntry, StackEntry, StructureCatalog, ThemeEntry } from '@/types/library';
 
 type LibraryData = {
   stacks: LibraryList<StackEntry>;
   themes: LibraryList<ThemeEntry>;
+  structures: StructureCatalog;
   skills: LibraryList<SkillEntry>;
 };
 
 const EMPTY: LibraryData = {
   stacks: { entries: [], invalid: [] },
   themes: { entries: [], invalid: [] },
+  structures: { entries: [], invalid: [], mockupCss: null },
   skills: { entries: [], invalid: [] },
 };
 
 async function fetchLibrary(): Promise<LibraryData> {
-  const [stacks, themes, skills] = await Promise.all([getStacks(), getThemes(), getSkills()]);
-  return { stacks, themes, skills };
+  const [stacks, themes, structures, skills] = await Promise.all([getStacks(), getThemes(), getStructures(), getSkills()]);
+  return { stacks, themes, structures, skills };
 }
 
-/** Hook local da Biblioteca (ADR 0007): as três listas carregam juntas para as contagens das tabs. */
+/** Hook local da Biblioteca (ADR 0007): as listas (e o catálogo de estruturas, dentro dos Designs) carregam juntas para as contagens das tabs. */
 export function useLibrary() {
   const [data, setData] = useState<LibraryData>(EMPTY);
   const [loading, setLoading] = useState(true);

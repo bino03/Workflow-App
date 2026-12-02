@@ -5,6 +5,7 @@ import { AppstoreOutlined, PlusOutlined, SearchOutlined, UnorderedListOutlined }
 import { PageHeader } from '@/components/common/PageHeader';
 import { LibraryEntryDrawer } from '@/components/library/LibraryEntryDrawer';
 import { MaturityTag } from '@/components/library/MaturityTag';
+import { StructureGrid } from '@/components/library/StructureGrid';
 import { ThemeCardGrid } from '@/components/library/ThemeCardGrid';
 import { ThemeSwatches } from '@/components/library/ThemeSwatches';
 import { ImportDrawer } from '@/components/library/ImportDrawer';
@@ -24,6 +25,8 @@ import type {
 
 type MaturityFilter = Maturity | 'all';
 type ThemeView = 'table' | 'cards';
+/** As duas partes dos Designs: as identidades visuais (os temas) e as estruturas de interface (o catálogo). */
+type DesignPart = 'identities' | 'structures';
 
 // Preferência do dispositivo, no localStorage (docs/database.md): a vista da tab Designs.
 const THEME_VIEW_KEY = 'workflow-app.library-theme-view';
@@ -76,6 +79,8 @@ export function LibraryPage() {
   const [selected, setSelected] = useState<LibraryEntry | null>(null);
   const [importing, setImporting] = useState(false);
   const [themeView, setThemeView] = useState<ThemeView>(loadThemeView);
+  const [designPart, setDesignPart] = useState<DesignPart>('identities');
+  const showingStructures = kind === 'themes' && designPart === 'structures';
   const changeThemeView = (next: ThemeView) => {
     setThemeView(next);
     try {
@@ -121,6 +126,20 @@ export function LibraryPage() {
         (entry) => byMaturity(entry) && matchesSearch([entry.id, entry.name, ...entry.suits, ...entry.fonts], search),
       ),
     [library.themes.entries, byMaturity, search],
+  );
+  const structureOptions = useMemo(() => library.structures.entries.flatMap((axis) => axis.options), [library.structures.entries]);
+  // A pesquisa e a maturidade filtram as opções; uma parte sem nenhuma que sirva sai da grelha.
+  const structures = useMemo(
+    () =>
+      library.structures.entries
+        .map((axis) => ({
+          ...axis,
+          options: axis.options.filter(
+            (option) => byMaturity(option) && matchesSearch([option.id, option.name, option.summary, axis.name, ...option.suits], search),
+          ),
+        }))
+        .filter((axis) => axis.options.length > 0),
+    [library.structures.entries, byMaturity, search],
   );
   const skills = useMemo(
     () =>
@@ -249,6 +268,19 @@ export function LibraryPage() {
     />
   );
 
+  const designPartSwitch = (
+    <div className="flex gap-1.5" role="group" aria-label="Parte dos designs" data-design-part>
+      <button type="button" className="filter-chip" aria-pressed={designPart === 'identities'} onClick={() => setDesignPart('identities')}>
+        Identidades
+        <span className="font-mono text-[11.5px] text-text-3">{library.themes.entries.length}</span>
+      </button>
+      <button type="button" className="filter-chip" aria-pressed={designPart === 'structures'} onClick={() => setDesignPart('structures')}>
+        Estruturas
+        <span className="font-mono text-[11.5px] text-text-3">{structureOptions.length}</span>
+      </button>
+    </div>
+  );
+
   const tables: Record<LibraryKind, { total: { maturity: Maturity }[]; shown: number; invalid: InvalidEntry[]; table: ReactNode }> = {
     stacks: {
       total: library.stacks.entries,
@@ -256,22 +288,46 @@ export function LibraryPage() {
       invalid: library.stacks.invalid,
       table: renderTable(stacks, stackColumns, (entry) => setSelected({ kind: 'stacks', entry })),
     },
-    themes: {
-      total: library.themes.entries,
-      shown: themes.length,
-      invalid: library.themes.invalid,
-      table:
-        themeView === 'cards' && !library.loading ? (
-          <ThemeCardGrid
-            themes={themes}
-            selectedPath={selected?.entry.path ?? null}
-            onOpen={(entry) => setSelected({ kind: 'themes', entry })}
-            empty={emptyText}
-          />
-        ) : (
-          renderTable(themes, themeColumns, (entry) => setSelected({ kind: 'themes', entry }))
-        ),
-    },
+    themes: showingStructures
+      ? {
+          total: structureOptions,
+          shown: structures.reduce((sum, axis) => sum + axis.options.length, 0),
+          invalid: library.structures.invalid,
+          table: (
+            <>
+              {designPartSwitch}
+              {!library.loading && (
+                <StructureGrid
+                  axes={structures}
+                  mockupCss={library.structures.mockupCss}
+                  selectedPath={selected?.entry.path ?? null}
+                  onOpen={(entry, axis) => setSelected({ kind: 'structures', entry, axis })}
+                  empty={emptyText}
+                />
+              )}
+            </>
+          ),
+        }
+      : {
+          total: library.themes.entries,
+          shown: themes.length,
+          invalid: library.themes.invalid,
+          table: (
+            <>
+              {designPartSwitch}
+              {themeView === 'cards' && !library.loading ? (
+                <ThemeCardGrid
+                  themes={themes}
+                  selectedPath={selected?.entry.path ?? null}
+                  onOpen={(entry) => setSelected({ kind: 'themes', entry })}
+                  empty={emptyText}
+                />
+              ) : (
+                renderTable(themes, themeColumns, (entry) => setSelected({ kind: 'themes', entry }))
+              )}
+            </>
+          ),
+        },
     skills: {
       total: library.skills.entries,
       shown: skills.length,
@@ -282,10 +338,14 @@ export function LibraryPage() {
 
   const current = tables[kind];
   const counts = MATURITIES.map((key) => `${current.total.filter((entry) => entry.maturity === key).length} ${MATURITY_LABEL[key].plural}`);
-  const footer = [`${current.total.length} ${KIND_LABEL[kind].plural}`, ...counts].join(' · ');
+  const plural = showingStructures ? 'estruturas' : KIND_LABEL[kind].plural;
+  const footer = [
+    showingStructures ? `${library.structures.entries.length} partes · ${current.total.length} ${plural}` : `${current.total.length} ${plural}`,
+    ...counts,
+  ].join(' · ');
   const groupPlaceholder = GROUP_PLACEHOLDER[kind];
 
-  const viewToggle = kind === 'themes' && (
+  const viewToggle = kind === 'themes' && !showingStructures && (
     <div className="flex gap-1.5 pl-3 ml-1.5 border-l border-border" role="group" aria-label="Vista dos designs">
       <Tooltip title="Tabela">
         <button type="button" className="filter-chip" aria-label="Tabela" aria-pressed={themeView === 'table'} onClick={() => changeThemeView('table')}>
@@ -346,7 +406,7 @@ export function LibraryPage() {
           className="w-[280px]"
           prefix={<SearchOutlined className="opacity-50" />}
           suffix={<span className="kbd">/</span>}
-          placeholder={`Pesquisar ${KIND_LABEL[kind].plural}…`}
+          placeholder={`Pesquisar ${plural}…`}
           value={search}
           onChange={(event) => setSearch(event.target.value)}
           allowClear
@@ -373,7 +433,9 @@ export function LibraryPage() {
           label: (
             <span className="flex items-center gap-2">
               {KIND_LABEL[key].tab}
-              <span className="font-mono text-[11.5px] text-text-3">{tables[key].total.length}</span>
+              <span className="font-mono text-[11.5px] text-text-3">
+                {key === 'themes' ? library.themes.entries.length + structureOptions.length : tables[key].total.length}
+              </span>
             </span>
           ),
           children: library.error ? (
@@ -419,7 +481,7 @@ export function LibraryPage() {
       )}
       </div>
 
-      <LibraryEntryDrawer selected={selected} onClose={() => setSelected(null)} />
+      <LibraryEntryDrawer selected={selected} onClose={() => setSelected(null)} mockupCss={library.structures.mockupCss} />
       <ImportDrawer
         open={importing}
         onClose={() => setImporting(false)}

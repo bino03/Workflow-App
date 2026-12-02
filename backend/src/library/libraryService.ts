@@ -9,12 +9,18 @@ import {
   type LibraryList,
   type SkillEntry,
   type StackEntry,
+  type StructureAxis,
+  type StructureCatalog,
+  type StructureOption,
   type ThemeEntry,
   maturityOf,
   skillManifestSchema,
   stackManifestSchema,
+  structureAxisManifestSchema,
+  structureOptionManifestSchema,
   themeManifestSchema,
 } from './library.schemas.js';
+import { bodyOf, bulletsOf, fencedBlock, sectionOf } from './structureSections.js';
 import { parseThemeTokens } from './themeTokens.js';
 
 // `_TEMPLATE` and any other folder starting with `_` is not a module (ADR 0005).
@@ -162,6 +168,69 @@ export class LibraryService {
       }),
     );
     return { entries, invalid: list.invalid };
+  }
+
+  /**
+   * The interface-structure catalog (`frontend/structures/`): each part (`AXIS.md`) with its options, in the
+   * `/create` order. A part whose AXIS.md is broken takes its options with it into `invalid`; a broken option, or one
+   * whose `axis` is not its folder, goes alone. Options: proven/adapted first, then by name.
+   */
+  async structures(): Promise<StructureCatalog> {
+    this.assertRoot();
+    const dir = join(this.root, 'frontend', 'structures');
+    const entries: StructureAxis[] = [];
+    const invalid: InvalidEntry[] = [];
+    const fail = (path: string, error: unknown) => invalid.push({ path, message: `${relative(this.root, path)}: ${describeError(error)}` });
+
+    for (const folder of await subfolders(dir)) {
+      const axisFile = join(dir, folder, 'AXIS.md');
+      if (!existsSync(axisFile)) continue;
+      let axis: StructureAxis;
+      try {
+        const m = structureAxisManifestSchema.parse(frontmatterOf(await readFile(axisFile, 'utf8')));
+        if (m.id !== folder) throw new Error(`id "${m.id}" is not the folder name "${folder}"`);
+        axis = { id: m.id, name: m.name, header: m.header, question: m.question, order: m.order, updated: m.updated ?? null, path: axisFile, options: [] };
+      } catch (error) {
+        fail(axisFile, error);
+        continue;
+      }
+      const optionFiles = (await readdir(join(dir, folder))).filter((name) => name.endsWith('.md') && name !== 'AXIS.md' && !isHidden(name));
+      for (const name of optionFiles) {
+        const file = join(dir, folder, name);
+        try {
+          const text = await readFile(file, 'utf8');
+          const m = structureOptionManifestSchema.parse(frontmatterOf(text));
+          if (m.axis !== folder) throw new Error(`axis "${m.axis}" is not the folder name "${folder}"`);
+          const body = bodyOf(text);
+          axis.options.push({
+            id: m.id,
+            axis: m.axis,
+            name: m.name,
+            summary: m.summary,
+            suits: m.suits,
+            notSuits: m['not-suits'],
+            sketch: fencedBlock(sectionOf(body, 'Esboço'), 'text'),
+            mockup: fencedBlock(sectionOf(body, 'Maqueta'), 'html'),
+            whenToChoose: bulletsOf(sectionOf(body, 'Quando escolher')),
+            whenNot: bulletsOf(sectionOf(body, 'Quando não')),
+            inProject: sectionOf(body, 'No projeto'),
+            maturity: maturityOf(m.status),
+            maturityRaw: m.status,
+            updated: m.updated ?? null,
+            path: file,
+          });
+        } catch (error) {
+          fail(file, error);
+        }
+      }
+      const rank = (option: StructureOption) => (option.maturity === 'draft' ? 1 : 0);
+      axis.options.sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name));
+      entries.push(axis);
+    }
+
+    entries.sort((a, b) => a.order - b.order || a.name.localeCompare(b.name));
+    const mockupCss = await readFile(join(dir, '_maqueta.css'), 'utf8').catch(() => null);
+    return { entries, invalid, mockupCss };
   }
 
   async skills(): Promise<LibraryList<SkillEntry>> {

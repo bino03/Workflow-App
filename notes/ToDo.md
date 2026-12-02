@@ -26,11 +26,11 @@ Lado da app de um item do ToDo do **Workflow** ("Pré-visualização da estrutur
 "Frontend sem cara de IA"), onde estão as decisões. O catálogo vive em `library/frontend/structures/` do Workflow
 (passo 1 de lá) e esta parte depende dele.
 
-- [ ] `sonnet` **Esboço nas perguntas da criação guiada**: o `questionSchema` (`backend/src/guided/guided.schemas.ts:14`)
+- [x] `sonnet` **Esboço nas perguntas da criação guiada** — **feito (2026-12-02)**, ver `whatIveDone`: o `questionSchema` (`backend/src/guided/guided.schemas.ts:14`)
   e o tipo `Question` do frontend não têm o campo `preview` das opções da `AskUserQuestion`, por isso a app deita-o
   fora. Aceitá-lo (opcional, texto) e mostrá-lo no `QuestionCard` como bloco monoespaçado da opção em foco ou
   escolhida, como faz o terminal. Teste de rotas + cenário no browser. (pedido do dono, 2026-12-01)
-- [ ] `opus` **Biblioteca → Designs com "Identidades" e "Estruturas"** (o dono: *"dentro de biblioteca já existe a
+- [x] `opus` **Biblioteca → Designs com "Identidades" e "Estruturas"** — **feito (2026-12-02)**, ADR 0043, ver `whatIveDone`. Decidido pelo dono: iframe com o HTML do catálogo; o botão é um link "Ver desenhadas" no cartão da pergunta. (o dono: *"dentro de biblioteca já existe a
   parte dos designs, talvez fosse melhor criar algo dentro dos design, que separasse o que já tenho da nova parte
   estruturas"*): o ecrã Designs divide-se nos temas de hoje e nas estruturas do catálogo, com a maqueta de cada
   opção desenhada; durante uma criação guiada, um botão abre as Estruturas ao lado das perguntas. Backend lê o

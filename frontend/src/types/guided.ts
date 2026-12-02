@@ -10,7 +10,8 @@ export type GuidedMode = 'ask' | 'auto';
 
 export type GuidedStatus = 'working' | 'question' | 'permission' | 'waiting-text' | 'needs-you' | 'stopped' | 'done' | 'failed';
 
-export type QuestionOption = { label: string; description: string };
+/** `preview`: o esboço da opção (texto, monoespaçado), como o `/create` manda para a estrutura da interface. */
+export type QuestionOption = { label: string; description: string; preview?: string };
 
 /** Uma pergunta da AskUserQuestion, como a ferramenta a manda. */
 export type Question = {

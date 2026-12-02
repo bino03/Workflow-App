@@ -63,6 +63,38 @@ export type SkillEntry = LibraryEntryBase & {
   stack: string | null;
 };
 
+/** Uma opção de uma parte da estrutura da interface (catálogo `library/frontend/structures/` do Workflow). */
+export type StructureOption = LibraryEntryBase & {
+  id: string;
+  axis: string;
+  name: string;
+  summary: string;
+  suits: string[];
+  notSuits: string[];
+  /** O esboço em texto — o mesmo que o `/create` manda como `preview` da pergunta. */
+  sketch: string | null;
+  /** O HTML da maqueta: só se desenha dentro de um iframe isolado (`StructureMockup`, ADR 0043). */
+  mockup: string | null;
+  whenToChoose: string[];
+  whenNot: string[];
+  /** Markdown: o que o `/create` escreve no projeto quando esta opção é escolhida. */
+  inProject: string | null;
+};
+
+export type StructureAxis = {
+  id: string;
+  name: string;
+  header: string;
+  question: string;
+  order: number;
+  updated: string | null;
+  path: string;
+  options: StructureOption[];
+};
+
+/** GET /api/library/structures: as partes pela ordem do `/create`, e o `_maqueta.css` partilhado. */
+export type StructureCatalog = LibraryList<StructureAxis> & { mockupCss: string | null };
+
 export type InvalidEntry = { path: string; message: string };
 
 export type LibraryList<T> = { entries: T[]; invalid: InvalidEntry[] };
@@ -72,4 +104,5 @@ export type LibraryKind = 'stacks' | 'themes' | 'skills';
 export type LibraryEntry =
   | { kind: 'stacks'; entry: StackEntry }
   | { kind: 'themes'; entry: ThemeEntry }
-  | { kind: 'skills'; entry: SkillEntry };
+  | { kind: 'skills'; entry: SkillEntry }
+  | { kind: 'structures'; entry: StructureOption; axis: StructureAxis };

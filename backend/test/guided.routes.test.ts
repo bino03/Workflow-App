@@ -6,6 +6,7 @@ import Fastify, { type FastifyInstance } from 'fastify';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { buildApp } from '../src/app.js';
 import { registerErrorHandler } from '../src/common/errors.js';
+import { PREVIEW_MAX } from '../src/guided/guided.schemas.js';
 import { guidedRoutes } from '../src/guided/guided.routes.js';
 import { GUIDED_FILES, writeGuidedFiles } from '../src/guided/guidedFiles.js';
 import { GuidedService } from '../src/guided/guidedService.js';
@@ -189,6 +190,26 @@ describe('/api/guided', () => {
     const response = await app.inject({ method: 'POST', url: `/api/guided/${view.id}/answer`, payload: { requestId, answers: { 'Que forma tem a app?': 'Back-office' } } });
     expect(response.statusCode).toBe(204);
     expect(readdirSync(dirOf(view.id))).toContain(`answer-${requestId}.json`);
+    await app.inject({ method: 'DELETE', url: `/api/guided/${view.id}` });
+  });
+
+  it("a question's option previews reach the page; an overlong one is cut, the question kept", async () => {
+    const view = await start();
+    const requestId = randomUUID();
+    const sketch = '┌──────┬─────────┐\n│ menu │ conteúdo │\n└──────┴─────────┘';
+    const options = [
+      { label: 'Menu lateral', description: '', preview: sketch },
+      { label: 'Cabeçalho', description: '', preview: 'x'.repeat(PREVIEW_MAX + 50) },
+      { label: 'Decidir depois', description: '' },
+    ];
+    const questions = [{ question: 'Que navegação?', header: 'Navegação', multiSelect: false, options }];
+    writeFileSync(join(dirOf(view.id), `pending-${requestId}.json`), JSON.stringify({ type: 'question', requestId, pid: process.pid, at: new Date().toISOString(), questions }));
+    const current = (await app.inject({ method: 'GET', url: `/api/guided/${view.id}` })).json();
+    expect(current.status).toBe('question');
+    const shown = current.pending.questions[0].options;
+    expect(shown[0].preview).toBe(sketch);
+    expect(shown[1].preview).toHaveLength(PREVIEW_MAX);
+    expect(shown[2]).not.toHaveProperty('preview');
     await app.inject({ method: 'DELETE', url: `/api/guided/${view.id}` });
   });
 

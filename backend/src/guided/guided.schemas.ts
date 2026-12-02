@@ -10,13 +10,26 @@ export const guidedPurposeSchema = z.enum(['create', 'upwork']);
 
 const instant = z.iso.datetime();
 
+/** The longest option preview kept. Longer ones are cut, not rejected: a rejected one would drop the whole question. */
+export const PREVIEW_MAX = 8000;
+
 /** One AskUserQuestion question, as the tool sends it. */
 export const questionSchema = z.object({
   question: z.string().min(1).max(2000),
   header: z.string().max(200).default(''),
   multiSelect: z.boolean().default(false),
   options: z
-    .array(z.object({ label: z.string().min(1).max(500), description: z.string().max(2000).default('') }))
+    .array(
+      z.object({
+        label: z.string().min(1).max(500),
+        description: z.string().max(2000).default(''),
+        /** The option's sketch (plain text, shown monospaced), as `/create` sends for the interface structure. */
+        preview: z
+          .string()
+          .transform((text) => text.slice(0, PREVIEW_MAX))
+          .optional(),
+      }),
+    )
     .min(1)
     .max(10),
 });

@@ -473,6 +473,24 @@
   .is-selected > .option-mark { border-color: var(--wfa-color-accent); background: var(--wfa-color-accent); }
   .is-selected > .option-mark::after { content: ''; width: 6px; height: 6px; border-radius: inherit; background: var(--wfa-color-on-accent); }
 
+  /* O esboço da opção em foco ou escolhida (AskUserQuestion com preview): caixas desenhadas com texto, sem quebrar linhas. */
+  .option-preview {
+    margin: 0;
+    font-family: var(--wfa-font-mono);
+    font-size: 12px;
+    line-height: 17px;
+    background: var(--wfa-color-bg);
+    border: 1px solid var(--wfa-color-border);
+    border-radius: var(--wfa-radius-md);
+    padding: 10px 12px;
+    color: var(--wfa-color-text-1);
+    white-space: pre;
+    overflow: auto;
+    max-height: 420px;
+  }
+  /* Um carácter que a Geist Mono não tem, preso à largura de uma coluna (o width vem do componente). */
+  .option-preview .sketch-cell { display: inline-block; text-align: center; overflow: visible; }
+
   .feed-line {
     display: flex;
     align-items: center;
@@ -570,6 +588,16 @@
     border-color: var(--wfa-color-accent-border);
     background: var(--wfa-color-surface-2);
   }
+
+  /* A maqueta de uma estrutura (ADR 0043): o iframe isolado, 16:10 até a app lhe medir a altura. */
+  .structure-mockup {
+    display: block;
+    width: 100%;
+    aspect-ratio: 16 / 10;
+    border: 0;
+    pointer-events: none;
+  }
+  .structure-mockup[style*='height'] { aspect-ratio: auto; }
 
   .theme-card:focus-visible {
     outline: 2px solid var(--wfa-color-accent);

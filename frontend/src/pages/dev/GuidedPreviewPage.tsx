@@ -95,6 +95,44 @@ const QUESTIONS: Question[] = [
   },
 ];
 
+/** Uma pergunta de estrutura do `/create`, com os esboços do catálogo do Workflow (`library/frontend/structures/navegacao`). */
+const NAVIGATION: Question = {
+  question: 'Como se navega entre as secções da app?',
+  header: 'Navegação',
+  multiSelect: false,
+  options: [
+    {
+      label: 'Menu lateral (Recommended)',
+      description: 'As secções numa coluna à esquerda, sempre visível.',
+      preview: [
+        '┌──────────┬───────────────────────────────┐',
+        '│ Gestão   │ Encomendas           [Nova]   │',
+        '│          │ ┌───────────────────────────┐ │',
+        '│▸Encomen. │ │ ENC-2041  Papel   1 240 € │ │',
+        '│ Clientes │ │ ENC-2040  Toner      86 € │ │',
+        '│ Produtos │ │ ENC-2039  Mesas   3 905 € │ │',
+        '│ Faturas  │ └───────────────────────────┘ │',
+        '│ ◯ Ana    │                               │',
+        '└──────────┴───────────────────────────────┘',
+      ].join('\n'),
+    },
+    {
+      label: 'Barra no topo',
+      description: 'As secções numa barra horizontal por cima do conteúdo.',
+      preview: [
+        '┌──────────────────────────────────────────┐',
+        '│ Gestão  Encomendas  Clientes  Produtos  ◯│',
+        '├──────────────────────────────────────────┤',
+        '│ Encomendas                    [Nova]     │',
+        '│ ENC-2041   Papel A4 (5cx)   1 240,00 €   │',
+        '│ ENC-2040   Toner preto         86,50 €   │',
+        '└──────────────────────────────────────────┘',
+      ].join('\n'),
+    },
+    { label: 'Decidir depois', description: 'Fica em aberto no projeto e escolhe-se mais tarde.' },
+  ],
+};
+
 /** Só em dev (/_guided): os componentes da sessão guiada com dados falsos (spec novo-projeto-guiado, passo 7). */
 export default function GuidedPreviewPage() {
   const [lastAction, setLastAction] = useState('nenhuma');
@@ -111,6 +149,7 @@ export default function GuidedPreviewPage() {
         </div>
         <QuestionCard questions={QUESTIONS} busy={busy} onSubmit={(answers) => setLastAction(`answer ${JSON.stringify(answers)}`)} />
         <QuestionCard questions={[QUESTIONS[0]!]} busy={busy} onSubmit={(answers) => setLastAction(`answer-one ${JSON.stringify(answers)}`)} />
+        <QuestionCard questions={[NAVIGATION]} busy={busy} onSubmit={(answers) => setLastAction(`answer-sketch ${JSON.stringify(answers)}`)} />
         <PermissionCard
           tool="Bash"
           summary={'git init "C:\\Users\\dono\\projetos\\GinasioTeste"'}

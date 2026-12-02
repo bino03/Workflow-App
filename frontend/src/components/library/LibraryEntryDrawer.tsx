@@ -4,10 +4,16 @@ import { DRAWER_WIDTH } from '@/config/drawer';
 import { notificationService } from '@/services/general/notificationService';
 import type { LibraryEntry } from '@/types/library';
 import { MaturityTag } from './MaturityTag';
+import { StructureDetails } from './StructureDetails';
 import { ThemePreview } from './ThemePreview';
 import { KIND_LABEL, formatLongDate } from './libraryFormat';
 
-type LibraryEntryDrawerProps = { selected: LibraryEntry | null; onClose: () => void };
+type LibraryEntryDrawerProps = {
+  selected: LibraryEntry | null;
+  onClose: () => void;
+  /** O `_maqueta.css` do catálogo, para as maquetas das estruturas. */
+  mockupCss?: string | null;
+};
 
 type MetaRow = { label: string; value: ReactNode; mono?: boolean };
 
@@ -16,11 +22,12 @@ function joinOrDash(values: string[]) {
 }
 
 /** Só frontmatter (ADR 0005); os designs trazem também os tokens, que a pré-visualização mostra (ADR 0040). */
-function describe(selected: LibraryEntry): { title: string; tags: string[]; rows: MetaRow[]; summary?: string } {
+function describe(selected: LibraryEntry): { kicker: string; title: string; tags: string[]; rows: MetaRow[]; summary?: string } {
   switch (selected.kind) {
     case 'stacks': {
       const { entry } = selected;
       return {
+        kicker: KIND_LABEL.stacks.kicker,
         title: entry.id,
         tags: entry.technologies,
         rows: [
@@ -34,6 +41,7 @@ function describe(selected: LibraryEntry): { title: string; tags: string[]; rows
     case 'themes': {
       const { entry } = selected;
       return {
+        kicker: KIND_LABEL.themes.kicker,
         title: entry.id,
         tags: entry.suits,
         rows: [
@@ -48,6 +56,7 @@ function describe(selected: LibraryEntry): { title: string; tags: string[]; rows
     case 'skills': {
       const { entry } = selected;
       return {
+        kicker: KIND_LABEL.skills.kicker,
         title: entry.name,
         tags: [entry.category],
         summary: entry.description || undefined,
@@ -55,6 +64,20 @@ function describe(selected: LibraryEntry): { title: string; tags: string[]; rows
           { label: 'Categoria', value: entry.category },
           { label: 'Stack', value: entry.stack ?? '—', mono: entry.stack !== null },
           { label: 'Quando', value: entry.appliesWhen ?? '—' },
+        ],
+      };
+    }
+    case 'structures': {
+      const { entry, axis } = selected;
+      // A maqueta, a frase e as listas vão no StructureDetails, por cima destas linhas.
+      return {
+        kicker: `Estrutura · ${axis.name}`,
+        title: entry.name,
+        tags: entry.suits,
+        rows: [
+          { label: 'Pergunta', value: axis.question },
+          { label: 'Id', value: `${axis.id}/${entry.id}`, mono: true },
+          { label: 'Não serve', value: joinOrDash(entry.notSuits) },
         ],
       };
     }
@@ -71,7 +94,7 @@ async function copyPath(path: string) {
   }
 }
 
-export function LibraryEntryDrawer({ selected, onClose }: LibraryEntryDrawerProps) {
+export function LibraryEntryDrawer({ selected, onClose, mockupCss = null }: LibraryEntryDrawerProps) {
   const details = selected ? describe(selected) : null;
   const entry = selected?.entry;
 
@@ -85,7 +108,7 @@ export function LibraryEntryDrawer({ selected, onClose }: LibraryEntryDrawerProp
         selected &&
         details && (
           <div className="flex flex-col gap-1">
-            <h6 className="kicker m-0">{KIND_LABEL[selected.kind].kicker}</h6>
+            <h6 className="kicker m-0">{details.kicker}</h6>
             <h2 className="m-0 font-mono text-[20px] leading-[26px] font-semibold text-text-1 break-all">{details.title}</h2>
           </div>
         )
@@ -116,6 +139,7 @@ export function LibraryEntryDrawer({ selected, onClose }: LibraryEntryDrawerProp
                 <span className="font-mono">--&lt;prefixo&gt;-color-bg</span>.
               </p>
             ))}
+          {selected.kind === 'structures' && <StructureDetails option={selected.entry} mockupCss={mockupCss} full />}
           <div className="flex gap-1.5 flex-wrap items-center">
             <MaturityTag maturity={entry.maturity} raw={entry.maturityRaw} />
             {details.tags.map((tag) => (

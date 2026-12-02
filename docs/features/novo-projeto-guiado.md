@@ -266,7 +266,7 @@ export type Question = {
   question: string;
   header: string;
   multiSelect: boolean;
-  options: { label: string; description: string }[];
+  options: { label: string; description: string; preview?: string }[]; // preview: 2026-12-02, o esboço das perguntas de estrutura
 };
 
 export type GuidedView = {

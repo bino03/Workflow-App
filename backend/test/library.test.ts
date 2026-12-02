@@ -54,6 +54,65 @@ beforeAll(async () => {
   write('frontend/themes/odd/THEME.md', '---\nkind: theme\nid: odd\nname: Odd\nstatus: adapted\n---\n');
   write('frontend/themes/odd/tokens.md', 'no css here\n');
   write('frontend/themes/_TEMPLATE/THEME.md', '---\nkind: theme\n---\n');
+  // The interface-structure catalog, shaped like the real one (library/frontend/structures/README.md).
+  write('frontend/structures/README.md', '# Catalog\n');
+  write('frontend/structures/_maqueta.css', '.mq { color: #2a2e36; }\n');
+  write('frontend/structures/navegacao/AXIS.md', '---\nkind: structure-axis\nid: navegacao\nname: Navegação\nheader: Navegação\nquestion: Como se navega entre as secções da app?\norder: 1\nupdated: 2026-12-01\n---\n\n# Navegação\n');
+  write(
+    'frontend/structures/navegacao/lateral.md',
+    [
+      '---',
+      'kind: structure-option',
+      'axis: navegacao',
+      'id: lateral',
+      'name: Menu lateral',
+      'summary: As secções numa coluna à esquerda.',
+      'suits: [muitas-seccoes, backoffice-denso]',
+      'not-suits: [telemovel-primeiro]',
+      'status: proven',
+      'provenance: [Workflow App]',
+      'updated: 2026-12-01',
+      '---',
+      '',
+      '# Menu lateral',
+      '',
+      '## Esboço',
+      '',
+      '```text',
+      '┌──────────┬────┐',
+      '│▸Encomen. │    │',
+      '└──────────┴────┘',
+      '```',
+      '',
+      '## Maqueta',
+      '',
+      '```html',
+      '<div class="mq"><div class="mq-side">Gestão</div></div>',
+      '```',
+      '',
+      '## Quando escolher',
+      '',
+      '- Mais de ~5 secções.',
+      '- Uma ferramenta usada o dia todo.',
+      '',
+      '## Quando não',
+      '',
+      '- Poucas secções → **barra no topo**.',
+      '',
+      '## No projeto',
+      '',
+      '**Navegação: menu lateral.** Uma coluna fixa.',
+    ].join('\r\n'),
+  );
+  // Prospective and without a mockup: listed after the proven one, its missing sections null / [].
+  write('frontend/structures/navegacao/barra-inferior.md', '---\nkind: structure-option\naxis: navegacao\nid: barra-inferior\nname: Barra inferior\nstatus: prospective\n---\n\n# Barra inferior\n');
+  write('frontend/structures/navegacao/perdida.md', '---\nkind: structure-option\naxis: listas\nid: perdida\nname: Perdida\nstatus: proven\n---\n');
+  write('frontend/structures/navegacao/estado.md', '---\nkind: structure-option\naxis: navegacao\nid: estado\nname: Estado\nstatus: maybe\n---\n');
+  write('frontend/structures/listas/AXIS.md', '---\nkind: structure-axis\nid: listas\nname: Listas\nheader: Listas\nquestion: Como se mostra uma lista de registos?\norder: 3\n---\n');
+  write('frontend/structures/listas/tabela.md', '---\nkind: structure-option\naxis: listas\nid: tabela\nname: Tabela\nstatus: adapted\n---\n');
+  write('frontend/structures/partida/AXIS.md', '---\nkind: structure-axis\nid: partida\nname: Partida\nheader: Partida\norder: 2\n---\n');
+  write('frontend/structures/partida/x.md', '---\nkind: structure-option\naxis: partida\nid: x\nname: X\nstatus: proven\n---\n');
+  write('frontend/structures/sem-eixo/y.md', '# a folder without AXIS.md is not a part\n');
   write('skills/process/skill-refine-idea.md', '---\nkind: skill\nname: refine-idea\ncategory: process\nstatus: prospective\napplies-when: always\ndescription: Turn an idea into a ToDo entry\n---\n');
   write('skills/process/README.md', '# not a skill\n');
   write('skills/agents/architect.md', '---\nname: architect\nmodel: opus\n---\n');
@@ -106,6 +165,49 @@ describe('LibraryService', () => {
     expect(entries[1]).toMatchObject({ stack: null, category: 'process', appliesWhen: 'always', maturity: 'draft' });
   });
 
+  it('reads the structure catalog: parts in /create order, each option with its sections by title', async () => {
+    const { entries, mockupCss } = await service().structures();
+    expect(entries.map((a) => a.id)).toEqual(['navegacao', 'listas']);
+    expect(entries[0]).toMatchObject({ name: 'Navegação', header: 'Navegação', question: 'Como se navega entre as secções da app?', order: 1, updated: '2026-12-01' });
+    expect(entries[0]!.options.map((o) => o.id)).toEqual(['lateral', 'barra-inferior']);
+    expect(entries[0]!.options[0]).toMatchObject({
+      axis: 'navegacao',
+      name: 'Menu lateral',
+      summary: 'As secções numa coluna à esquerda.',
+      suits: ['muitas-seccoes', 'backoffice-denso'],
+      notSuits: ['telemovel-primeiro'],
+      maturity: 'proven',
+      sketch: '┌──────────┬────┐\n│▸Encomen. │    │\n└──────────┴────┘',
+      mockup: '<div class="mq"><div class="mq-side">Gestão</div></div>',
+      whenToChoose: ['Mais de ~5 secções.', 'Uma ferramenta usada o dia todo.'],
+      whenNot: ['Poucas secções → **barra no topo**.'],
+      inProject: '**Navegação: menu lateral.** Uma coluna fixa.',
+    });
+    expect(entries[0]!.options[1]).toMatchObject({ maturity: 'draft', maturityRaw: 'prospective', summary: '', sketch: null, mockup: null, whenToChoose: [], whenNot: [], inProject: null, notSuits: [] });
+    expect(entries[1]!.options.map((o) => o.id)).toEqual(['tabela']);
+    expect(mockupCss).toBe('.mq { color: #2a2e36; }\n');
+  });
+
+  it('structures: a broken part takes its options along; a broken option or one in the wrong folder goes alone', async () => {
+    const { invalid } = await service().structures();
+    const messages = invalid.map((i) => i.message).join('\n');
+    expect(invalid).toHaveLength(3);
+    expect(messages).toMatch(/partida.AXIS\.md: question/);
+    expect(messages).toMatch(/perdida\.md: axis "listas" is not the folder name "navegacao"/);
+    expect(messages).toMatch(/estado\.md: status/);
+    expect(messages).not.toMatch(/x\.md|sem-eixo/);
+  });
+
+  it('structures: no catalog folder yet → empty, not an error', async () => {
+    const bare = mkdtempSync(join(tmpdir(), 'wfa-library-bare-'));
+    mkdirSync(join(bare, 'library'));
+    try {
+      expect(await new LibraryService(bare).structures()).toEqual({ entries: [], invalid: [], mockupCss: null });
+    } finally {
+      rmSync(bare, { recursive: true, force: true });
+    }
+  });
+
   it('missing library folder → LIBRARY_001', async () => {
     const error = await new LibraryService(join(workflow, 'nope')).stacks().catch((e: unknown) => e);
     expect(error).toBeInstanceOf(AppError);
@@ -126,7 +228,15 @@ describe('GET /api/library/*', () => {
     await app.close();
   });
 
-  it.each(['stacks', 'themes', 'skills'])('/api/library/%s without a session → 401', async (kind) => {
+  it('/api/library/structures with a session → 200 {entries, invalid, mockupCss}', async () => {
+    const login = await app.inject({ method: 'POST', url: '/api/auth/login', payload: { username: USERNAME, password: PASSWORD } });
+    const cookie = login.cookies.find((c) => c.name === 'session')!;
+    const res = await app.inject({ method: 'GET', url: '/api/library/structures', headers: { cookie: `session=${cookie.value}` } });
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toMatchObject({ entries: [{ id: 'navegacao' }, { id: 'listas' }], mockupCss: expect.stringContaining('.mq') });
+  });
+
+  it.each(['stacks', 'themes', 'skills', 'structures'])('/api/library/%s without a session → 401', async (kind) => {
     const res = await app.inject({ method: 'GET', url: `/api/library/${kind}` });
     expect(res.statusCode).toBe(401);
     expect(res.json().errorCode).toBe('AUTH_002');
