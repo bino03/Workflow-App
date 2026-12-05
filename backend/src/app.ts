@@ -6,6 +6,9 @@ import websocket from '@fastify/websocket';
 import Fastify, { type FastifyInstance } from 'fastify';
 import { fileURLToPath } from 'node:url';
 import { appRunRoutes } from './appRuns/appRun.routes.js';
+import { ArtifactIngest } from './artifacts/artifactIngest.js';
+import { artifactsRoutes } from './artifacts/artifacts.routes.js';
+import { ArtifactStore } from './artifacts/artifactStore.js';
 import { AppRunService, type AppRunServiceDeps } from './appRuns/appRunService.js';
 import type { Config } from './config.js';
 import { authRoutes } from './auth/auth.routes.js';
@@ -295,6 +298,21 @@ export async function buildApp({
     terminalEvents.stop();
   });
   await app.register(eventsGateway, { terminalEvents, sessionStore: sessions });
+  // ADR 0044: each Artifact publication in a normal terminal is copied to DATA_DIR/artifacts/, under its project.
+  const artifactStore = new ArtifactStore(config.dataDir);
+  const artifactsChanged = (projectPath: string) => terminalEvents.artifactsChanged(projectPath);
+  const artifactIngest = new ArtifactIngest({
+    dataDir: config.dataDir,
+    store: artifactStore,
+    watcher: sessionStateWatcher,
+    terminalCwd: (id) => stateStore.read().terminals.find((terminal) => terminal.id.toLowerCase() === id)?.cwd ?? null,
+    transcriptRoots: () => accountDirs.roots(),
+    onChange: artifactsChanged,
+    log: app.log.child({ module: 'artifacts' }),
+  });
+  app.addHook('onReady', async () => artifactIngest.start());
+  app.addHook('onClose', async () => artifactIngest.stop());
+  await app.register(artifactsRoutes, { artifactStore, allowedRoots: config.terminals.allowedRoots, onChange: artifactsChanged });
   await app.register(usageRoutes, { dataDir: config.dataDir, activeAccountId: () => accountsService.activeAccountId() });
   await app.register(sessionsRoutes, { sessions: sessionsReader, stateStore, terminalsService, allowedRoots: config.terminals.allowedRoots });
   await app.register(foldersRoutes, {

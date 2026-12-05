@@ -20,30 +20,10 @@ quando levar várias sessões).
 
 ---
 
-## Estruturas de interface no /create
-
-Lado da app de um item do ToDo do **Workflow** ("Pré-visualização da estrutura da interface no `/create`", secção
-"Frontend sem cara de IA"), onde estão as decisões. O catálogo vive em `library/frontend/structures/` do Workflow
-(passo 1 de lá) e esta parte depende dele.
-
-- [x] `sonnet` **Esboço nas perguntas da criação guiada** — **feito (2026-12-02)**, ver `whatIveDone`: o `questionSchema` (`backend/src/guided/guided.schemas.ts:14`)
-  e o tipo `Question` do frontend não têm o campo `preview` das opções da `AskUserQuestion`, por isso a app deita-o
-  fora. Aceitá-lo (opcional, texto) e mostrá-lo no `QuestionCard` como bloco monoespaçado da opção em foco ou
-  escolhida, como faz o terminal. Teste de rotas + cenário no browser. (pedido do dono, 2026-12-01)
-- [x] `opus` **Biblioteca → Designs com "Identidades" e "Estruturas"** — **feito (2026-12-02)**, ADR 0043, ver `whatIveDone`. Decidido pelo dono: iframe com o HTML do catálogo; o botão é um link "Ver desenhadas" no cartão da pergunta. (o dono: *"dentro de biblioteca já existe a
-  parte dos designs, talvez fosse melhor criar algo dentro dos design, que separasse o que já tenho da nova parte
-  estruturas"*): o ecrã Designs divide-se nos temas de hoje e nas estruturas do catálogo, com a maqueta de cada
-  opção desenhada; durante uma criação guiada, um botão abre as Estruturas ao lado das perguntas. Backend lê o
-  catálogo como lê os temas (só leitura, ADR 0005). ⚠️ Por decidir quando o catálogo existir: como se desenha a
-  maqueta (iframe isolado com o HTML do catálogo, ou componentes React) e onde fica o botão na criação guiada.
-
----
-
 ## Artefactos por projeto
 
 Spec: [[../docs/features/artefactos-por-projeto]] (decisões no [[../docs/adr/0044-artefactos-por-projeto|ADR 0044]]). **Ler a spec antes de implementar qualquer fase.** Nenhuma fase a partir de um terminal servido pela 7400 em `npm run dev`. (pedido do dono, 2026-12-02)
 
-- [ ] `opus` Fase 1 — Os artefactos publicados ficam guardados e aparecem na lateral — um artefacto publicado num terminal da app aparece em "Artefactos" desse projeto em < 2 s, com a cópia completa em `DATA_DIR/artifacts/` · [[../docs/features/artefactos-por-projeto]] → "Fase 1"
 - [ ] `opus` Fase 2 — Ver um artefacto dentro da app — abre na área principal com scripts e CSS de apoio, sem chegar à API da app (origem opaca, token) · [[../docs/features/artefactos-por-projeto]] → "Fase 2"
 - [ ] `sonnet` Fase 3 — Relatórios da pasta `artifacts/` do projeto — um `.md`/`.html` escrito pelo Claude em `artifacts/` aparece e abre sem recarregar · [[../docs/features/artefactos-por-projeto]] → "Fase 3"
 

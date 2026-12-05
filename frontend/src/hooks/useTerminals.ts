@@ -2,7 +2,10 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { apiWebSocketUrl } from '@/config/apiBase';
 import { ErrorHandler } from '@/errors/errorHandler';
 import * as terminalService from '@/services/terminalService';
-import { type CreateTerminalBody, type TerminalEventMessage, type TerminalSize, type TerminalView, WS_CLOSE } from '@/types/terminal';
+import { type CreateTerminalBody, type EventsMessage, type TerminalSize, type TerminalView, WS_CLOSE } from '@/types/terminal';
+
+/** A chave de um projeto em `artifactsVersion`: o Windows não distingue maiúsculas nos caminhos. */
+export const artifactsKey = (path: string) => path.toLowerCase();
 
 const REFRESH_ON_RETURN_MS = 5000;
 /** Só a rede: o estado das sessões chega pelo WebSocket de eventos (ADR 0038). */
@@ -18,6 +21,8 @@ export function useTerminals() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
+  // ADR 0044: quantas vezes a lista de artefactos de cada projeto mudou; `all` sobe ao religar (podem ter-se perdido eventos).
+  const [artifactsVersion, setArtifactsVersion] = useState<{ all: number; byPath: Record<string, number> }>({ all: 0, byPath: {} });
 
   const loaded = useRef(false);
 
@@ -60,16 +65,24 @@ export function useTerminals() {
       const ws = new WebSocket(apiWebSocketUrl('/terminals/events/ws'));
       socket = ws;
       ws.onopen = () => {
-        if (opened) refresh();
+        if (opened) {
+          refresh();
+          setArtifactsVersion((current) => ({ ...current, all: current.all + 1 }));
+        }
         opened = true;
         failures = 0;
       };
       ws.onmessage = (event) => {
         if (typeof event.data !== 'string') return;
-        let message: TerminalEventMessage;
+        let message: EventsMessage;
         try {
-          message = JSON.parse(event.data) as TerminalEventMessage;
+          message = JSON.parse(event.data) as EventsMessage;
         } catch {
+          return;
+        }
+        if (message.type === 'artifacts') {
+          const key = artifactsKey(message.projectPath);
+          setArtifactsVersion((current) => ({ ...current, byPath: { ...current.byPath, [key]: (current.byPath[key] ?? 0) + 1 } }));
           return;
         }
         if (message.type !== 'terminal') return;
@@ -156,5 +169,5 @@ export function useTerminals() {
     setTerminals((list) => list.map((t) => (t.id === id ? { ...t, status: 'exited', exitCode } : t)));
   }, []);
 
-  return { terminals, loading, error, refresh, create, reopen, rename, close, markExited, startPreview, stopPreview };
+  return { terminals, loading, error, refresh, create, reopen, rename, close, markExited, startPreview, stopPreview, artifactsVersion };
 }

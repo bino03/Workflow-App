@@ -1,11 +1,11 @@
-import type { TerminalEventMessage } from './protocol.js';
+import type { EventsMessage, TerminalEventMessage } from './protocol.js';
 import { SESSION_STATE_FILES } from './sessionState.js';
 import type { SessionStateChange, SessionStateWatcher } from './sessionStateWatcher.js';
 import type { TerminalView } from './terminalsService.js';
 
 const DEBOUNCE_MS = 150;
 
-type Listener = (message: TerminalEventMessage) => void;
+type Listener = (message: EventsMessage) => void;
 
 export type TerminalEventsOptions = {
   watcher: Pick<SessionStateWatcher, 'subscribe'>;
@@ -51,6 +51,12 @@ export class TerminalEvents {
   /** Whether anybody is connected (the agents' poller of ADR 0039 only runs then). */
   hasListeners(): boolean {
     return this.listeners.size > 0;
+  }
+
+  /** A project's artifacts changed (ADR 0044): sent as is, to everyone connected. */
+  artifactsChanged(projectPath: string): void {
+    const message: EventsMessage = { type: 'artifacts', projectPath };
+    for (const listener of this.listeners) listener(message);
   }
 
   /** A terminal's agents changed without a file doing it (ADR 0039's last action): same wait, same re-read. */

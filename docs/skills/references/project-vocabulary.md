@@ -64,6 +64,8 @@ Conceito (PT, na UI e nos docs) → identificador (EN, no código). ✅ Confirma
 | Quota / uso | `UsageSnapshot` | ✅ calculada, não guardada — fonte por decidir |
 | Projeto | `Project` | futura (painel de projetos é ideia, não MVP) |
 | Tarefa (de um projeto) | `ProjectTask` | ✅ `state.json` → `projectTasks` ([[../../adr/0037-tarefas-por-projeto]]). Lista pessoal do painel à direita; **não** é o `notes/ToDo.md` do vault |
+| Artefacto (publicado) | `PublishedArtifact` | ✅ `DATA_DIR/artifacts/<artifactId>/` ([[../../adr/0044-artefactos-por-projeto]]). A cópia local da última versão do que o Claude publicou com a ferramenta Artifact num terminal da app |
+| Relatório (do projeto) | `ArtifactView` com `kind: 'report'` | `.html`/`.md` no primeiro nível de `<projeto>/artifacts/`, lido ao vivo, sem cópia (Fase 3 da spec) |
 
 ### Termos que parecem sinónimos e não são
 

@@ -28,7 +28,7 @@ describe('TerminalEvents (ADR 0038)', () => {
       debounceMs: 20,
     });
     const sent: TerminalEventMessage[] = [];
-    events.subscribe((message) => sent.push(message));
+    events.subscribe((message) => message.type === 'terminal' && sent.push(message));
     events.start();
     return { events, sent, emit: (path: string, terminalId = ID) => emit({ terminalId, path }) };
   }

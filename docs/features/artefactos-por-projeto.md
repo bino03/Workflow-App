@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Estado** | 📋 Planeada |
+| **Estado** | 🚧 Em curso |
 | **Criada** | 2026-12-02 |
 
 > Escrita para uma sessão que **não viu a conversa que a originou**. Se algo só faz sentido com contexto
@@ -256,9 +256,21 @@ partilhado, segurança — na dúvida, `opus`) · `sonnet` (o desenho está fech
 
 | Pergunta | Bloqueia | Notas |
 |---|---|---|
-| O `tool_response` que chega ao **hook** é igual ao `toolUseResult` dos transcripts? | Fase 1 (só confirmar) | Medido só nos transcripts. Confirma-se no primeiro teste ao vivo da Fase 1; se diferir, o hook lê o `url` do texto do resultado (`/https:\/\/claude\.ai\/artifact\/[A-Za-z0-9]+/`) |
+| ~~O `tool_response` que chega ao **hook** é igual ao `toolUseResult` dos transcripts?~~ | — | ✅ Respondida a 2026-12-05 no teste ao vivo: o Claude Code 2.1.337 publica pelo MCP `claude-artifacts`, cujo resultado chega como blocos de texto com JSON (`{slug, url, title, version}`); o hook lê os dois formatos. Ver "Desvios" abaixo |
 | Um artefacto sem `file_path` local (publicado só com `files`, ou criado a partir de um tipo) | Não | Tipo → só meta (decidido). Sem página → `viewable: false` |
 | Quanto espaço vai ocupar | Não | Sem limite global (fora do âmbito); a lateral mostra o tamanho. Rever se `DATA_DIR/artifacts/` passar de ~1 GB |
+
+## 7. Desvios ao desenho
+
+- **2026-12-05 — Publicações pelo MCP `claude-artifacts`** ([[../adr/0045-artefactos-publicados-pelo-mcp|ADR 0045]], com o
+  dono). As secções 3 e 4 descrevem só a ferramenta `Artifact`. Ao vivo, o Claude publica com `publish_files` (caminhos no
+  disco), `publish_version` (HTML inline) e `edit_version` (só substituições). O hook reconhece as três e regista o
+  caminho do transcript e o id da chamada, sem texto. O backend lê o `content`/`edits` do `.jsonl` e um `publish_files`
+  em `patch` mantém os ficheiros não nomeados. O registo do hook ganhou `source`, `transcript`, `toolUseId`, `mode`,
+  `remove` e `editPath` ([[../database]]).
+- **2026-12-05 — A página com `root`** (ferramenta `Artifact`): fica no seu caminho sob o `root` (ex.:
+  `project/Main.html`) e não como `index.html`, senão os links relativos para os ficheiros de apoio partiam. `meta.page`
+  guarda esse caminho.
 
 ## Relacionado
 

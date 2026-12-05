@@ -87,6 +87,10 @@ export const TERMINAL_LIMITS = { minCols: 2, maxCols: 1000, minRows: 1, maxRows:
 // ── WebSocket de eventos (/api/terminals/events/ws, ADR 0038) ─────────
 /** Só servidor → cliente: o estado de um terminal normal e visível mudou (os mesmos campos do TerminalView). */
 export type TerminalEventMessage = { type: 'terminal'; id: string; activity: TerminalActivity; agents: TerminalAgent[] };
+/** A lista de artefactos de um projeto mudou (ADR 0044): quem a mostra relê `GET /api/artifacts`. */
+export type ArtifactsEventMessage = { type: 'artifacts'; projectPath: string };
+/** Tudo o que o canal de eventos envia (espelho de `EventsMessage` em backend/src/terminals/protocol.ts). */
+export type EventsMessage = TerminalEventMessage | ArtifactsEventMessage;
 
 /** Códigos de fecho do socket (os dois WebSockets). */
 export const WS_CLOSE = {

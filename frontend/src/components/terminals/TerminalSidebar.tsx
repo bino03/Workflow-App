@@ -12,6 +12,7 @@ import {
 } from '@ant-design/icons';
 import { Button, Tooltip, type MenuProps } from 'antd';
 import { AccountPicker } from '@/components/accounts/AccountPicker';
+import { ArtifactsGroup } from '@/components/artifacts/ArtifactsGroup';
 import { AccountTag } from '@/components/accounts/AccountTag';
 import { AppRunControl } from './AppRunControl';
 import type { SavedSession } from '@/types/session';
@@ -64,6 +65,8 @@ type TerminalSidebarProps = {
   tasksHint: string | null;
   /** "Ver terminal" das ações rápidas da app: o terminal do `/run` passa à grelha; a página mostra-o. */
   onRevealAppRun: (terminalId: string) => void;
+  /** Muda quando a lista de artefactos do projeto ativo muda (canal de eventos, ADR 0044). */
+  artifactsRefreshKey: string;
 };
 
 const COUNT_LABELS: Record<TerminalStatus, string> = { running: 'a correr', exited: 'terminados', stopped: 'parados' };
@@ -255,6 +258,7 @@ export function TerminalSidebar(props: TerminalSidebarProps) {
             })}
           </SidebarGroup>
         )}
+        {project && <ArtifactsGroup key={project.path} path={project.path} refreshKey={props.artifactsRefreshKey} now={props.now} />}
         {project && <BranchesGroup path={project.path} refreshKey={terminals.map((t) => t.branch ?? '').join(',')} />}
         {project && (
           <SavedSessionsGroup

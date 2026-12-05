@@ -43,3 +43,9 @@ export type TerminalEventMessage = {
   activity: TerminalActivity;
   agents: TerminalAgent[];
 };
+
+/** The same channel (ADR 0044): a project's artifact list changed — the page re-reads `GET /api/artifacts`. */
+export type ArtifactsEventMessage = { type: 'artifacts'; projectPath: string };
+
+/** Everything `/api/terminals/events/ws` sends. Mirrored in `frontend/src/types/terminal.ts`. */
+export type EventsMessage = TerminalEventMessage | ArtifactsEventMessage;

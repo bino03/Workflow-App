@@ -123,6 +123,16 @@ gravada) é o comando de um `Bash` no `PostToolUse`, testado por regex: um `git 
 sincroniza o projeto cuja pasta contém o `cwd` **guardado** do terminal (nunca o `cwd` que o hook recebe); um marcador
 forjado só provoca um `ls-remote`.
 
+**Artefactos** ([[adr/0044-artefactos-por-projeto]], [[adr/0045-artefactos-publicados-pelo-mcp]]): a segunda exceção. Numa
+publicação (a ferramenta Artifact ou o MCP `claude-artifacts`), o hook grava o link, os ids, o título, os **caminhos**
+dos ficheiros e o caminho do transcript, nunca o `content`, os `edits` nem texto da página. O backend copia para
+`DATA_DIR/artifacts/<uuid>/`: o id é validado como UUID antes de virar pasta, os caminhos publicados com `..`, absolutos
+ou com unidade são recusados, só se copiam ficheiros regulares, e os limites são os da ferramenta (255 ficheiros, 15 MB
+cada, 64 MB no total). O `content`/`edits` lê-se do transcript **só** se o caminho for um `.jsonl` absoluto dentro das
+pastas de config do Claude (`AccountDirs.roots()`). Um registo forjado em `DATA_DIR` pode, no máximo, copiar um ficheiro
+legível pelo backend para a pasta de artefactos de um projeto; o projeto vem do `cwd` **guardado** do terminal. Ver a
+cópia na app é a Fase 2 (rota por token, origem opaca).
+
 **As sessões guiadas** ([[adr/0020-sessoes-guiadas]]) acrescentam três superfícies, cada uma estreita:
 - **Uma rota REST que escreve num PTY** (`POST /api/guided/:id/message`). Sessão obrigatória como as outras (o
   cookie `SameSite=Strict` não segue num pedido de outro site); só para terminais de sessões guiadas, só no estado

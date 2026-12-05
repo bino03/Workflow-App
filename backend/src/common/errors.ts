@@ -93,6 +93,8 @@ export const ErrorCode = {
   TASK_001: { status: 404, message: 'Task not found' },
   TASK_002: { status: 409, message: 'This project already has the maximum number of tasks' },
   TASK_003: { status: 409, message: 'A task with this id already exists' },
+  // ARTIFACT (ADR 0044)
+  ARTIFACT_001: { status: 404, message: 'Artifact not found' },
 } as const satisfies Record<string, { status: number; message: string }>;
 
 export type ErrorCode = keyof typeof ErrorCode;

@@ -25,6 +25,7 @@ import { useKeybindings } from '@/hooks/useKeybindings';
 import { useShortcuts } from '@/hooks/useShortcuts';
 import { formatBinding } from '@/keyboard/shortcuts';
 import { usePublishSight, useSharedTerminals } from '@/hooks/useSharedTerminals';
+import { artifactsKey } from '@/hooks/useTerminals';
 import { useAccounts } from '@/hooks/useAccounts';
 import { useUsage } from '@/hooks/useUsage';
 import { useProjectTasks } from '@/hooks/useProjectTasks';
@@ -137,7 +138,7 @@ function focusedLayout(current: ProjectLayout, id: string, grid: boolean): Proje
  * (escondidos, sem replay), exatamente como um terminal "fora do ecrã" já ficava antes desta spec.
  */
 export function TerminalsPage() {
-  const { terminals, loading: terminalsLoading, error, refresh, create, reopen, rename, close, markExited, startPreview, stopPreview } =
+  const { terminals, loading: terminalsLoading, error, refresh, create, reopen, rename, close, markExited, startPreview, stopPreview, artifactsVersion } =
     useSharedTerminals();
   const { projects: registry, loading: registryLoading } = useProjects();
   const confirm = useConfirm();
@@ -937,6 +938,7 @@ export function TerminalsPage() {
       onToggleTasks={toggleTasksOpen}
       tasksHint={tasksHint}
       onRevealAppRun={(terminalId) => void navigate(location.pathname, { state: { focusTerminalId: terminalId } })}
+      artifactsRefreshKey={activePath ? `${artifactsVersion.all}:${artifactsVersion.byPath[artifactsKey(activePath)] ?? 0}` : ''}
     />
   );
 

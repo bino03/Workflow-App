@@ -68,6 +68,7 @@ próprio Fastify (JSON mal formado, content-type errado → `COMMON_001`) e as r
 | `TASK_001` | 404 | A tarefa não existe (já apagada) |
 | `TASK_002` | 409 | O projeto já tem 200 tarefas ([[adr/0037-tarefas-por-projeto]]) |
 | `TASK_003` | 409 | Repor ("Desfazer") com um `id` que já existe |
+| `ARTIFACT_001` | 404 | O artefacto (a cópia local) já não existe ([[adr/0044-artefactos-por-projeto]]) |
 | `APPRUN_001` | 409 | Correr um projeto cuja app já está a correr (ou a arrancar, ou a parar) |
 | `APPRUN_002` | 422 | O projeto não tem `.claude/skills/run/SKILL.md` **e** `.claude/skills/stop/SKILL.md` |
 | `APPRUN_003` | 404 | Parar ou Ver terminal num projeto sem execução |
@@ -163,6 +164,7 @@ Um por separador (o `useTerminals`). Só servidor → cliente; o que o cliente e
 | Direção | Frame | Mensagem | Nota |
 |---|---|---|---|
 | servidor → cliente | texto | `{"type":"terminal","id":"<uuid>","activity":"working"|"needs-you"|"waiting","agents":[…]}` | O estado de sessão de um terminal **normal e visível** mudou — os mesmos campos do `TerminalView`. ~150 ms depois do hook escrever; só quando `activity`/`agents` (incluindo cada `lastAction`, sondada a ~1,5 s e só com este canal aberto) diferem do último envio desse terminal |
+| servidor → cliente | texto | `{"type":"artifacts","projectPath":"<pasta>"}` | A lista de artefactos desse projeto mudou: uma publicação copiada ou uma cópia apagada ([[adr/0044-artefactos-por-projeto]]). O cliente relê `GET /api/artifacts` se é o projeto que mostra. Tipo `ArtifactsEventMessage`; a união é `EventsMessage` |
 
 - Nada é enviado ao ligar: o cliente lê a lista com o `GET` e, ao **religar**, lê-a de novo (pode ter perdido eventos).
 - Abrir, fechar e terminar terminais **não** vêm por aqui (o `exit` vem no WS do terminal; o resto nas respostas e na sondagem).
@@ -446,6 +448,24 @@ A lista pessoal de tarefas de cada projeto, no painel à direita dos Terminais (
 | DELETE | `/api/project-tasks/:id` | — | `200 ProjectTask`: a tarefa apagada (definitivo), para o cliente poder oferecer "Desfazer" | `COMMON_001` · `TASK_001` |
 
 `ProjectTask` = `{id, projectPath, text, done, doneAt: ISO | null, createdAt: ISO}`.
+
+## Artefactos por projeto (`artifacts/`, `/api/artifacts`) — 🚧 Fase 1 de 3
+
+Os artefactos publicados num terminal normal da app (ferramenta Artifact, ou `publish_files`/`publish_version`/
+`edit_version` do MCP `claude-artifacts` — [[adr/0045-artefactos-publicados-pelo-mcp]]), copiados para
+`DATA_DIR/artifacts/<artifactId>/` pelo backend a partir do registo do hook ([[adr/0044-artefactos-por-projeto]],
+spec [[features/artefactos-por-projeto]], [[database]] → "Artefacto publicado"). A ingestão não tem rota: o
+`ArtifactIngest` vê o registo pelo `SessionStateWatcher` e copia-o logo. Todas as rotas exigem sessão (`AUTH_002`).
+
+| Método | Rota | Corpo / query | Resposta | Erros |
+|---|---|---|---|---|
+| GET | `/api/artifacts` | query `projectPath` (passa por `resolveAllowedPath`) | `ArtifactView[]` desse projeto, `updatedAt` descendente | `COMMON_001` · `FOLDER_001` |
+| DELETE | `/api/artifacts/:artifactId` | `artifactId` UUID | `204`. Apaga **só a cópia** local; o claude.ai nunca é tocado | `COMMON_001` · `ARTIFACT_001` |
+
+`ArtifactView` = `{id, kind: 'published' | 'report', title, format: 'html' | 'md', viewable, url: string | null,
+name: string | null, sizeBytes, updatedAt: ISO}` (`backend/src/artifacts/artifacts.schemas.ts`, espelho em
+`frontend/src/types/artifacts.ts`). `viewable: false` = só "Abrir no claude.ai" (um artefacto feito a partir de um tipo).
+As fases 2-3 acrescentam `POST /api/artifacts/view`, `GET /api/artifacts/report` e `/artifact-view/:token/*`.
 
 ## Correr e parar a app (`appRuns/`, `/api/app-runs`) — 🚧
 

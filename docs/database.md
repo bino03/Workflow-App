@@ -25,12 +25,13 @@
 | Avisos de limite da quota já vistos | `localStorage` do browser, chave `workflow-app.usage-warnings`: `{<accountId>: {fiveHour90?, fiveHour100?, weekly90?}}` (`primary` ou o UUID da conta). Cada aviso guarda o `resetsAt` (ISO) da janela em que levou OK e vale até essa hora passar; ao guardar um OK, poda os já expirados de qualquer conta. O formato antigo, sem conta (`{fiveHour90?, …}`), lê-se como o da `primary` (`components/usage/usageLimits.ts`) | ✅ por dispositivo e por conta: cada browser avisa uma vez por janela de cada conta |
 | Sessões gravadas (`ClaudeSession`) | `~/.claude/projects/` — do Claude Code, **só leitura** | apagadas pelo Claude Code ao fim de 30 dias (`cleanupPeriodDays`) |
 | Biblioteca (`LibraryEntry`) | `WORKFLOW_PATH/library` — só leitura ([[adr/0019-importar-pelas-skills-do-workflow]]) | — |
-| Estado de um terminal normal (`activity`) | `DATA_DIR/session-state/<terminal id>/state.json` — `{activity, event, at}`, o último evento que conta, escrito pelo `session-hook.cjs` ([[adr/0031-estado-das-sessoes-por-hooks]]); nunca o prompt nem a mensagem. Os agentes em `agents/<agentId>.{start,info,stop}.json` (um ficheiro por evento: `{type, at}` · `{description, type, model, at}` · `{at}`); os `done` apagam-se na mensagem seguinte do dono | apagado antes de cada lançamento e ao fechar |
+| Estado de um terminal normal (`activity`) | `DATA_DIR/session-state/<terminal id>/state.json` — `{activity, event, at}`, o último evento que conta, escrito pelo `session-hook.cjs` ([[adr/0031-estado-das-sessoes-por-hooks]]); nunca o prompt nem a mensagem. Os agentes em `agents/<agentId>.{start,info,stop}.json` (um ficheiro por evento: `{type, at}` · `{description, type, model, at}` · `{at}`); os `done` apagam-se na mensagem seguinte do dono. Uma publicação (a ferramenta Artifact, ou `publish_files`/`publish_version`/`edit_version` do MCP `claude-artifacts`) em `artifacts/<ms>-<rand>.json` (`{at, source, url, artifactId, title, version, path, files: {publicado: origem}, root, cwd, typed, transcript, toolUseId, mode, remove, editPath}`, nunca o `content`, o `edits` nem texto do artefacto — [[adr/0044-artefactos-por-projeto]], [[adr/0045-artefactos-publicados-pelo-mcp]]), apagado pelo backend depois de copiar | apagado antes de cada lançamento e ao fechar |
 | Importação | `DATA_DIR/imports/<id>/` — `meta.json` (o terminal e a sessão), `request.json` (o pedido, contrato v1 do Workflow), `files/` (os ficheiros enviados), `result.json` (escrito pela skill). Existe da criação até aceitar/descartar; o estado deriva-se, nunca se guarda. O último hook de cada sessão em `DATA_DIR/import-events/<session_id>.json` ([[adr/0019-importar-pelas-skills-do-workflow]]) | — |
 | Sessão guiada | `DATA_DIR/guided/<id>/` — `meta.json` (propósito, terminal, sessão), o ficheiro de entrada (`brief.md`, o texto do dono), `pending-<requestId>.json` (escrito pelo hook enquanto uma pergunta/permissão espera, com o `pid` do hook), `answer-<requestId>.json` (a resposta, lida e apagada pelo hook), `event.json` (o último evento: `Stop` · `UserPromptSubmit` · `Notification` · `Answered` · `SessionStart` — este marca o arranque do TUI depois de um `--resume`), `result.json` (escrito pela skill). `DATA_DIR/guided/by-session/<session_id>` tem o id — é como o hook encontra a pasta. Existe do arranque até Cancelar/Fechar; o estado deriva-se, nunca se guarda ([[adr/0020-sessoes-guiadas]]) | ✅ — e um reinício deixa-a `stopped`, com Retomar |
 | Controlo de uma sessão guiada | `DATA_DIR/guided-control/<id>.json` — `{version: 1, mode: 'ask'\|'auto', startedAt, purpose?}`, escrito **só pelo backend** (ao começar e no seletor Permissões); o hook lê o modo, o início (a regra do destino novo) e o propósito (a regra `upwork` do [[adr/0022-seccao-upwork]]; sem `purpose` nas sessões de antes). Sem ficheiro (sessões de antes) = `ask`. Na pasta da sessão, `destination.json` (`{version: 1, projectPath}`) é escrito pelo `/create` depois do "Gerar" ([[adr/0021-permissoes-das-sessoes-guiadas]]) | ✅ — apagado com a sessão |
 | Perfil de freelancer (Upwork) | `DATA_DIR/upwork/profile.md` — Markdown ≤ 20 000, escrito pelo backend (`PUT /api/upwork/profile`, escrita atómica). Fora dos dois repositórios: dados pessoais. Cada candidatura leva uma **cópia** para a pasta da sua sessão ao começar ([[adr/0022-seccao-upwork]]) | ✅ |
 | Candidatura (Upwork) | `DATA_DIR/upwork/applications/<id>/application.json` — `{version: 1, id, title, url, clientName, status, history, connectsSpent, notes, guidedId, agreement, creationGuidedId, projectPath, archived, createdAt, updatedAt}` (zod em `backend/src/upwork/upwork.schemas.ts`), escrito **só pelo backend**, escrita atómica, com o anúncio ao lado em `job.md` (o da sessão vai-se ao arquivar; é dele que sai o brief do projeto). Uma pasta sem registo válido não conta. A sessão guiada da candidatura é a linha "Sessão guiada" acima, com `job.md` e `profile.md` como entrada; o pacote da skill (`package.json` + 5 `.md`) vive lá. **Preparar anexos** escreve as cópias dos prints em `applications/<id>/anexos/` (esvaziada a cada preparação — [[adr/0025-preparar-anexos-numa-pasta]]). **Ao arquivar**, o pacote (e o `attachments.json`) copia-se para `applications/<id>/package/` e a sessão apaga-se ([[adr/0022-seccao-upwork]]) | ✅ |
+| Artefacto publicado (`PublishedArtifact`) | `DATA_DIR/artifacts/<artifactId>/` — `meta.json` + `files/` (ver "Artefacto publicado" abaixo), escrito **só pelo backend**, a partir do registo do hook ([[adr/0044-artefactos-por-projeto]]). Só a última versão | ✅ — até o dono apagar a cópia |
 | Quota (`UsageSnapshot`) | `DATA_DIR/usage.json` — só o último `rate_limits` visto pela status line de qualquer terminal da conta principal, com `fetchedAt` ([[adr/0012-argumentos-do-claude-e-status-line]]). Cada conta extra tem o seu `DATA_DIR/usage-<id>.json`: o script escolhe o ficheiro pelo `CLAUDE_CONFIG_DIR` do `claude` que o corre ([[adr/0027-varias-contas-do-claude]]). Escrito pelo `statusline.cjs`, não pelo `StateStore` | ✅ — mas pode estar velho (sem atividade não se atualiza) |
 
 ## O ficheiro
@@ -78,6 +79,7 @@ erDiagram
   ENVIRONMENT ||--o{ DEPLOY : "contém (até 20)"
   PROJECT_INFO }o..o| PROJECT_ENTRY : "projectPath (registo do Workflow)"
   PROJECT_TASK }o..o| PROJECT_ENTRY : "projectPath (ou uma pasta fora do registo)"
+  PUBLISHED_ARTIFACT }o..o| PROJECT_ENTRY : "projectPath (cwd do terminal; ficheiros, não state.json)"
 ```
 
 ## Coleções
@@ -210,6 +212,47 @@ O que representa: uma linha da lista pessoal de tarefas de um projeto, no painel
 - **Unicidade**: só o `id` (texto repetido é permitido).
 - Painel aberto/fechado: **não vive aqui**, vive no `localStorage` (ver "O que vive onde").
 
+### Artefacto publicado — `PublishedArtifact` (`DATA_DIR/artifacts/<artifactId>/`, fora do `state.json`)
+
+O que representa: a cópia local da **última versão** de um artefacto publicado com a ferramenta Artifact num terminal
+normal da app ([[adr/0044-artefactos-por-projeto]], spec [[features/artefactos-por-projeto]]). Ficheiros por registo,
+como as importações: não toca no `state.json` nem no `STATE_VERSION`. Modelo confirmado no `/design-database`
+(evoluir) a 2026-12-05.
+
+`meta.json` (zod `artifactMetaSchema`, `backend/src/artifacts/artifacts.schemas.ts`):
+
+| Campo | Tipo | Obrigatório | Nota |
+|---|---|---|---|
+| `version` | `1` | ✅ | Versão do formato do ficheiro |
+| `artifactId` | UUID | ✅ | O `artifact_id` do claude.ai, estável entre republicações. É o nome da pasta: validado antes de qualquer caminho |
+| `url` | texto (`https://claude.ai/…`) | ✅ | O link do claude.ai |
+| `title` | texto | ✅ | O título publicado (ou o nome do ficheiro, se não houver) |
+| `projectPath` | texto | ✅ | O `cwd` do terminal no backend (o `cwd` do hook só se o terminal já não existir). Referência fraca, como `ProjectTask` |
+| `terminalId` | texto | ✅ | O terminal onde foi publicado (só informativo) |
+| `typed` | bool | ✅ | Feito a partir de um **tipo** (`tool_response.type`): só `meta.json`, sem `files/` |
+| `viewable` | bool | ✅ | `!typed` e a página termina em `.html`/`.htm` |
+| `page` | caminho publicado \| `null` | ✅ | A página dentro de `files/`: `index.html`, ou o caminho dela sob o `root` da ferramenta Artifact (os links relativos resolvem-se dali); `null` = sem página local |
+| `files` | `[{path, size}]` | ✅ | Os ficheiros copiados (caminhos publicados, relativos) |
+| `sizeBytes` | inteiro | ✅ | Soma de `files` |
+| `firstPublishedAt` | instante | ✅ | Mantém-se nas republicações |
+| `publishedAt` | instante | ✅ | A última publicação; define a ordem (descendente) |
+| `claudeVersion` | texto \| `null` | — | Versão do registo/`claude`, para diagnóstico |
+
+- **`files/`**: a página como `index.html` mais 0..N ficheiros de apoio nos seus caminhos publicados (por isso
+  pasta, e não campo).
+- **Escrita**: só o backend, a partir do registo do hook (ver "Estado de um terminal normal"). Atómica: copia para
+  `<artifactId>.tmp-<rand>/` e faz `rename` sobre a pasta antiga. O registo apaga-se depois de copiado; um registo
+  inválido apaga-se e fica no log.
+- **Limites** (os da ferramenta): 255 ficheiros, 15 MB cada, 64 MB no total; um caminho publicado absoluto ou com
+  `..` recusa-se; só ficheiros regulares. **Sem limite global** da pasta (fora do âmbito; rever se passar de ~1 GB).
+- **Histórico**: nenhum — uma republicação substitui (o claude.ai tem as versões). Com o MCP ([[adr/0045-artefactos-publicados-pelo-mcp]]):
+  `publish_files` em `patch` mantém os ficheiros não nomeados (menos os de `remove`), em `replace` só os nomeados;
+  `publish_version` troca o `index.html` (lido do transcript); `edit_version` aplica os `edits` à cópia anterior.
+- **Apagar**: hard delete da pasta ("Apagar cópia"). O claude.ai nunca é tocado.
+- **Unicidade**: o `artifactId`.
+- **Listas**: por `projectPath`, `publishedAt` descendente; lê-se pasta a pasta (sem índice — o volume é pequeno).
+- Uma pasta sem `meta.json` válido não conta (e não se apaga sozinha).
+
 ## Relações
 
 | De | Para | Cardinalidade | Obrigatória? | Se o "Para" desaparece | Nota |
@@ -218,6 +261,7 @@ O que representa: uma linha da lista pessoal de tarefas de um projeto, no painel
 | `SavedTerminal` / `ClosedTerminal` | `ClaudeSession` (`.jsonl`) | N:0..1 | não | Reabrir falha com erro próprio; o histórico fica com o `summary` já copiado | referência fraca a um ficheiro do Claude Code |
 | `SavedTerminal` | `Folder` | — | — | — | sem ligação: `cwd` é texto; abrir atualiza a pasta |
 | `ProjectTask` | projeto (`path`) | N:1 | sim | as tarefas ficam no ficheiro, escondidas | referência fraca, como `projectInfos` |
+| `PublishedArtifact` | projeto (`path`) | N:1 | sim | as cópias ficam no disco, escondidas | referência fraca; o `cwd` do terminal na publicação |
 
 ## Entidades futuras
 

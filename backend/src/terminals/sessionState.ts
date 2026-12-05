@@ -14,6 +14,8 @@ export const SESSION_STATE_FILES = {
   state: 'state.json',
   /** `<terminal id>/push.json` = `{ at }` after a `git push` / `gh pr merge` (ADR 0035) — never the command. */
   push: 'push.json',
+  /** `<terminal id>/artifacts/<ms>-<rand>.json` = one Artifact publication to copy (ADR 0044), deleted once copied. */
+  artifacts: 'artifacts',
 } as const;
 
 /** The env var that ties a hook to a terminal. Never inherited from the backend (spawnClaude.ts denylist). */
@@ -31,6 +33,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
  * agents, the id, type, model, a cut description and — at SubagentStart — the path of the session's transcript (a path, never
  * its content: ADR 0039 derives the subagent's file from it); never a prompt, a message or a tool input otherwise. A Bash
  * command is only tested against PUSH (ADR 0035): a push or a merge leaves `push.json` = `{at}`, nothing of the command.
+ * An Artifact publication (ADR 0044) leaves its link, ids, title and file paths — never `edits` nor the page's text.
  *
  * Mapping (ADR 0031 point 3): SessionStart/Stop → waiting · UserPromptSubmit/PostToolUse → working ·
  * PermissionRequest, PreToolUse(AskUserQuestion), Notification other than idle_prompt → needs-you. A Notification
@@ -85,6 +88,76 @@ function recordPush(data, dir, at) {
 }
 const AGENT_TOOLS = new Set(['Agent', 'Task']);
 const text = (v, max) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, max) : null);
+// ADR 0044: a publication of the Artifact tool leaves artifacts/<ms>-<rand>.json for the backend to copy. Only the
+// link, the ids, the title and the PATHS of the files (published → origin): never edits nor any text of the page.
+const MAX_ARTIFACT_FILES = 255;
+// The tool's answer: an object (Artifact), or MCP text blocks / a string holding JSON (claude-artifacts, ADR 0045).
+function artifactResult(response) {
+  if (response && typeof response === 'object' && !Array.isArray(response) && !Array.isArray(response.content)) return response;
+  const blocks = Array.isArray(response) ? response : response && Array.isArray(response.content) ? response.content : [response];
+  const texts = blocks.map((part) => (typeof part === 'string' ? part : part && typeof part.text === 'string' ? part.text : ''));
+  for (const raw of texts) {
+    try {
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === 'object' && (parsed.url || parsed.slug || parsed.artifact_id)) return parsed;
+    } catch {}
+  }
+  const raw = texts.join('\\n');
+  const id = /"(?:artifact_id|slug)"\\s*:\\s*"([0-9a-fA-F-]{36})"/.exec(raw);
+  const url = /https:\\/\\/claude\\.ai\\/artifact\\/[A-Za-z0-9]+/.exec(raw);
+  return { artifact_id: id ? id[1] : undefined, url: url ? url[0] : undefined };
+}
+// ADR 0045: the claude-artifacts MCP server's publishing tools (server name ending in "artifacts").
+const MCP_ARTIFACT = /^mcp__[A-Za-z0-9_-]*artifacts__(publish_files|publish_version|edit_version)$/;
+function artifactSource(toolName) {
+  if (toolName === 'Artifact') return 'artifact';
+  const match = MCP_ARTIFACT.exec(String(toolName || ''));
+  return match ? match[1] : null;
+}
+function recordArtifact(data, dir, at) {
+  if (data.hook_event_name !== 'PostToolUse') return;
+  const source = artifactSource(data.tool_name);
+  if (!source) return;
+  const input = data.tool_input || {};
+  if (source === 'artifact' && ((input.action !== undefined && input.action !== 'publish') || input.asset !== undefined)) return;
+  const result = artifactResult(data.tool_response);
+  const rawId = typeof result.artifact_id === 'string' ? result.artifact_id : typeof result.slug === 'string' ? result.slug : '';
+  const artifactId = UUID.test(rawId) ? rawId.toLowerCase() : null;
+  const url = text(result.url, 300);
+  if (!artifactId || !url || !url.startsWith('https://claude.ai/')) return;
+  const files = {};
+  const put = (published, origin) => {
+    if (Object.keys(files).length < MAX_ARTIFACT_FILES && typeof published === 'string' && typeof origin === 'string' && published.length <= 1000 && origin.length <= 1000) files[published] = origin;
+  };
+  if (source === 'publish_files' && Array.isArray(input.files)) {
+    for (const file of input.files) if (file && typeof file === 'object') put(file.as, file.path);
+  } else if (source === 'artifact' && input.files && typeof input.files === 'object' && !Array.isArray(input.files)) {
+    for (const [published, origin] of Object.entries(input.files)) put(published, origin);
+  }
+  const remove = Array.isArray(input.remove) ? input.remove.filter((p) => typeof p === 'string' && p.length <= 1000).slice(0, MAX_ARTIFACT_FILES) : [];
+  const version = typeof result.version === 'string' || typeof result.version === 'number' ? String(result.version).slice(0, 80) : null;
+  const record = {
+    at,
+    source,
+    url,
+    artifactId,
+    title: text(result.title, 300) || text(input.title, 300),
+    version,
+    path: source === 'artifact' ? text(input.file_path, 1000) || text(result.path, 1000) : null,
+    files,
+    root: source === 'artifact' ? text(input.root, 1000) : null,
+    cwd: text(data.cwd, 1000),
+    typed: Boolean(result.type) || typeof input.type_url === 'string',
+    transcript: text(data.transcript_path, 1000),
+    toolUseId: text(data.tool_use_id, 200),
+    mode: input.mode === 'replace' ? 'replace' : source === 'publish_files' ? 'patch' : null,
+    remove,
+    editPath: source === 'edit_version' ? text(input.path, 1000) : null,
+  };
+  const folder = path.join(dir, 'artifacts');
+  fs.mkdirSync(folder, { recursive: true });
+  writeAtomic(path.join(folder, Date.now() + '-' + Math.random().toString(36).slice(2, 10) + '.json'), JSON.stringify(record));
+}
 // One file per event and per agent (ADR 0031 point 5): hooks run in parallel and never write the same file.
 function recordAgent(data, dir, at) {
   const agents = path.join(dir, 'agents');
@@ -126,6 +199,7 @@ if (typeof id === 'string' && UUID.test(id)) {
       const at = new Date().toISOString();
       try { recordAgent(data, dir, at); } catch {}
       try { recordPush(data, dir, at); } catch {}
+      try { recordArtifact(data, dir, at); } catch {}
       const activity = activityOf(data, dir);
       if (!activity) return;
       fs.mkdirSync(dir, { recursive: true });
