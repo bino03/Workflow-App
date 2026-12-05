@@ -130,8 +130,18 @@ dos ficheiros e o caminho do transcript, nunca o `content`, os `edits` nem texto
 ou com unidade são recusados, só se copiam ficheiros regulares, e os limites são os da ferramenta (255 ficheiros, 15 MB
 cada, 64 MB no total). O `content`/`edits` lê-se do transcript **só** se o caminho for um `.jsonl` absoluto dentro das
 pastas de config do Claude (`AccountDirs.roots()`). Um registo forjado em `DATA_DIR` pode, no máximo, copiar um ficheiro
-legível pelo backend para a pasta de artefactos de um projeto; o projeto vem do `cwd` **guardado** do terminal. Ver a
-cópia na app é a Fase 2 (rota por token, origem opaca).
+legível pelo backend para a pasta de artefactos de um projeto; o projeto vem do `cwd` **guardado** do terminal. 
+
+**Ver a cópia na app** ([[adr/0044-artefactos-por-projeto]] pontos 5-6): a única rota fora de `/api` que serve dados,
+`GET /artifact-view/<token>/*`. A guarda deixa-a passar sem sessão (não é `/api`); a permissão é um token de 32 bytes
+aleatórios, dado só a quem tem sessão (`POST /api/artifacts/view`), só em memória, para **um** artefacto e por 12 h.
+Serve só ficheiros listados no `meta.json` desse artefacto; o resto é um `404` simples. Todas as respostas levam
+`Content-Security-Policy: sandbox …` **sem `allow-same-origin`** (origem opaca, mesmo com o link aberto sozinho num
+separador), `Referrer-Policy: no-referrer` (o token não sai para um CDN que a página carregue), `nosniff` e
+`no-store`. No browser, o iframe tem `sandbox="allow-scripts allow-popups allow-forms allow-modals allow-downloads"`:
+a página corre scripts e usa a rede, mas não chega ao cookie (`strict`, `httpOnly`) nem à API (pedido de origem
+opaca, sem CORS). Provado no `scripts/verify/artifacts-viewer.mjs`: um `fetch('/api/terminals')` da página não devolve
+a lista. Quem copiar o link de dentro do iframe abre só esse artefacto, e só até o token expirar.
 
 **As sessões guiadas** ([[adr/0020-sessoes-guiadas]]) acrescentam três superfícies, cada uma estreita:
 - **Uma rota REST que escreve num PTY** (`POST /api/guided/:id/message`). Sessão obrigatória como as outras (o

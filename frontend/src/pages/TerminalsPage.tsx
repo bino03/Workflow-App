@@ -30,6 +30,8 @@ import { useAccounts } from '@/hooks/useAccounts';
 import { useUsage } from '@/hooks/useUsage';
 import { useProjectTasks } from '@/hooks/useProjectTasks';
 import { ProjectTasksPanel } from '@/components/projectTasks/ProjectTasksPanel';
+import { ArtifactViewer } from '@/components/artifacts/ArtifactViewer';
+import type { ArtifactView } from '@/types/artifacts';
 import { OpenFolderModal } from '@/components/terminals/new/OpenFolderModal';
 import { useStatusBar } from '@/hooks/useStatusBar';
 import { getFolders, setFavoriteFolder } from '@/services/folderService';
@@ -151,6 +153,19 @@ export function TerminalsPage() {
 
   const [openPaths, setOpenPaths] = useState<string[]>([]);
   const [activePath, setActivePath] = useState<string | null>(null);
+  // O artefacto no visualizador (ADR 0044, Fase 2), do projeto `path`: noutro projeto ativo não se mostra.
+  const [openArtifact, setOpenArtifact] = useState<{ path: string; artifact: ArtifactView } | null>(null);
+  const shownArtifact = openArtifact && openArtifact.path === activePath ? openArtifact.artifact : null;
+  const closeArtifact = useCallback(() => setOpenArtifact(null), []);
+  /** A lista do grupo relida: o aberto segue a republicação (recarrega) ou fecha se a cópia saiu. */
+  const followArtifacts = useCallback((path: string, list: ArtifactView[]) => {
+    setOpenArtifact((current) => {
+      if (!current || current.path !== path) return current;
+      const next = list.find((artifact) => artifact.id === current.artifact.id);
+      if (!next) return null;
+      return next.updatedAt === current.artifact.updatedAt && next.title === current.artifact.title ? current : { path, artifact: next };
+    });
+  }, []);
   const [layouts, setLayouts] = useState<Record<string, ProjectLayout>>({});
   const seeded = useRef(false);
 
@@ -314,6 +329,7 @@ export function TerminalsPage() {
   /** Abre/foca o separador de `path` e faz de `id` o foco (respeita foco dividido vs. grelha). */
   const focusTerminal = useCallback(
     (path: string, id: string) => {
+      setOpenArtifact(null);
       setOpenPaths((prev) => (prev.includes(path) ? prev : [...prev, path]));
       setActivePath(path);
       setLayouts((prev) => ({ ...prev, [path]: focusedLayout(prev[path] ?? defaultLayoutFor(path), id, grid) }));
@@ -349,6 +365,7 @@ export function TerminalsPage() {
       const project = projects.find((p) => p.terminals.some((t) => t.id === id));
       if (!project) return;
       const path = project.path;
+      setOpenArtifact(null);
       setOpenPaths((prev) => (prev.includes(path) ? prev : [...prev, path]));
       setActivePath(path);
       setLayouts((prev) => {
@@ -818,14 +835,14 @@ export function TerminalsPage() {
 
   // Esc volta à grelha — só fora do terminal: lá dentro o Esc é do Claude Code (interromper).
   useEffect(() => {
-    if (!enlarged || resumePath || !activePath) return;
+    if (!enlarged || resumePath || !activePath || shownArtifact) return;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== 'Escape' || (event.target instanceof Element && event.target.closest('.xterm'))) return;
       exitEnlarge();
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [enlarged, resumePath, activePath, exitEnlarge]);
+  }, [enlarged, resumePath, activePath, shownArtifact, exitEnlarge]);
 
   // Um terminal que termina fora do ecrã só se nota por isto — não há estados "a trabalhar" no MVP.
   const handleExit = (id: string, code: number) => {
@@ -939,6 +956,9 @@ export function TerminalsPage() {
       tasksHint={tasksHint}
       onRevealAppRun={(terminalId) => void navigate(location.pathname, { state: { focusTerminalId: terminalId } })}
       artifactsRefreshKey={activePath ? `${artifactsVersion.all}:${artifactsVersion.byPath[artifactsKey(activePath)] ?? 0}` : ''}
+      openArtifactId={shownArtifact?.id ?? null}
+      onOpenArtifact={(artifact) => activePath && setOpenArtifact({ path: activePath, artifact })}
+      onArtifactsListChange={followArtifacts}
     />
   );
 
@@ -956,6 +976,9 @@ export function TerminalsPage() {
       <OpenFolderModal open={openFolderOpen} onClose={() => setOpenFolderOpen(false)} onOpen={(path) => handleCreate({ cwd: path, mode: 'new' })} />
       <div className="flex-1 min-w-0 flex flex-col">
         {errorState}
+        {!error && shownArtifact && <ArtifactViewer key={shownArtifact.id} artifact={shownArtifact} now={now} onClose={closeArtifact} />}
+        {/* A grelha fica montada por baixo do visualizador: voltar não refaz os terminais. */}
+        <div className={shownArtifact ? 'hidden' : 'contents'}>
         {!error && (
           <TerminalsHeader
             terminals={activeTerminals}
@@ -1008,6 +1031,7 @@ export function TerminalsPage() {
             {activeProject && activeTerminals.length === 0 && emptyProject}
           </main>
         )}
+        </div>
       </div>
       {tasksOpen && activeProject && (
         <ProjectTasksPanel

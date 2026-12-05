@@ -9,6 +9,8 @@ import { appRunRoutes } from './appRuns/appRun.routes.js';
 import { ArtifactIngest } from './artifacts/artifactIngest.js';
 import { artifactsRoutes } from './artifacts/artifacts.routes.js';
 import { ArtifactStore } from './artifacts/artifactStore.js';
+import { artifactViewRoutes } from './artifacts/artifactView.routes.js';
+import { ArtifactViewTokens } from './artifacts/artifactViewTokens.js';
 import { AppRunService, type AppRunServiceDeps } from './appRuns/appRunService.js';
 import type { Config } from './config.js';
 import { authRoutes } from './auth/auth.routes.js';
@@ -313,6 +315,8 @@ export async function buildApp({
   app.addHook('onReady', async () => artifactIngest.start());
   app.addHook('onClose', async () => artifactIngest.stop());
   await app.register(artifactsRoutes, { artifactStore, allowedRoots: config.terminals.allowedRoots, onChange: artifactsChanged });
+  // Seeing a copy inside the app: a link with a token, outside /api (ADR 0044 point 5).
+  await app.register(artifactViewRoutes, { artifactStore, tokens: new ArtifactViewTokens(), dataDir: config.dataDir });
   await app.register(usageRoutes, { dataDir: config.dataDir, activeAccountId: () => accountsService.activeAccountId() });
   await app.register(sessionsRoutes, { sessions: sessionsReader, stateStore, terminalsService, allowedRoots: config.terminals.allowedRoots });
   await app.register(foldersRoutes, {

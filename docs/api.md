@@ -69,6 +69,7 @@ próprio Fastify (JSON mal formado, content-type errado → `COMMON_001`) e as r
 | `TASK_002` | 409 | O projeto já tem 200 tarefas ([[adr/0037-tarefas-por-projeto]]) |
 | `TASK_003` | 409 | Repor ("Desfazer") com um `id` que já existe |
 | `ARTIFACT_001` | 404 | O artefacto (a cópia local) já não existe ([[adr/0044-artefactos-por-projeto]]) |
+| `ARTIFACT_002` | 409 | O artefacto vem de um tipo do claude.ai: não há cópia para ver na app, só o link |
 | `APPRUN_001` | 409 | Correr um projeto cuja app já está a correr (ou a arrancar, ou a parar) |
 | `APPRUN_002` | 422 | O projeto não tem `.claude/skills/run/SKILL.md` **e** `.claude/skills/stop/SKILL.md` |
 | `APPRUN_003` | 404 | Parar ou Ver terminal num projeto sem execução |
@@ -449,23 +450,27 @@ A lista pessoal de tarefas de cada projeto, no painel à direita dos Terminais (
 
 `ProjectTask` = `{id, projectPath, text, done, doneAt: ISO | null, createdAt: ISO}`.
 
-## Artefactos por projeto (`artifacts/`, `/api/artifacts`) — 🚧 Fase 1 de 3
+## Artefactos por projeto (`artifacts/`, `/api/artifacts`, `/artifact-view`) — 🚧 Fases 1-2 de 3
 
 Os artefactos publicados num terminal normal da app (ferramenta Artifact, ou `publish_files`/`publish_version`/
 `edit_version` do MCP `claude-artifacts` — [[adr/0045-artefactos-publicados-pelo-mcp]]), copiados para
 `DATA_DIR/artifacts/<artifactId>/` pelo backend a partir do registo do hook ([[adr/0044-artefactos-por-projeto]],
 spec [[features/artefactos-por-projeto]], [[database]] → "Artefacto publicado"). A ingestão não tem rota: o
-`ArtifactIngest` vê o registo pelo `SessionStateWatcher` e copia-o logo. Todas as rotas exigem sessão (`AUTH_002`).
+`ArtifactIngest` vê o registo pelo `SessionStateWatcher` e copia-o logo. As rotas de `/api` exigem sessão (`AUTH_002`);
+`/artifact-view` está **fora** de `/api` e a permissão é o token.
 
 | Método | Rota | Corpo / query | Resposta | Erros |
 |---|---|---|---|---|
 | GET | `/api/artifacts` | query `projectPath` (passa por `resolveAllowedPath`) | `ArtifactView[]` desse projeto, `updatedAt` descendente | `COMMON_001` · `FOLDER_001` |
 | DELETE | `/api/artifacts/:artifactId` | `artifactId` UUID | `204`. Apaga **só a cópia** local; o claude.ai nunca é tocado | `COMMON_001` · `ARTIFACT_001` |
+| POST | `/api/artifacts/view` | `{kind: 'published', artifactId}` (união por `kind`; a Fase 3 junta `report`) | `{url}` = `/artifact-view/<token>/<página>`, relativo à origem da app. O token: 32 bytes, só em memória (morre num reinício), um artefacto, 12 h, no máximo 200 vivos | `COMMON_001` · `ARTIFACT_001` · `ARTIFACT_002` (de um tipo, sem cópia para ver) |
+| GET | `/artifact-view/:token/*` | **sem sessão**: o token é a permissão | Um ficheiro **listado** no `meta.json` desse artefacto (sem caminho = a página). Sempre com `Content-Security-Policy: sandbox allow-scripts allow-popups allow-forms allow-modals allow-downloads`, `Referrer-Policy: no-referrer`, `X-Content-Type-Options: nosniff`, `Cache-Control: no-store` | Qualquer outra coisa (token desconhecido, expirado ou mal formado, `..`, ficheiro não listado, pasta, outro artefacto) → `404` em texto "Not found" com os mesmos cabeçalhos, nunca JSON nem a SPA (`artifactViewHeaders.ts`, também no not-found global) |
 
 `ArtifactView` = `{id, kind: 'published' | 'report', title, format: 'html' | 'md', viewable, url: string | null,
 name: string | null, sizeBytes, updatedAt: ISO}` (`backend/src/artifacts/artifacts.schemas.ts`, espelho em
 `frontend/src/types/artifacts.ts`). `viewable: false` = só "Abrir no claude.ai" (um artefacto feito a partir de um tipo).
-As fases 2-3 acrescentam `POST /api/artifacts/view`, `GET /api/artifacts/report` e `/artifact-view/:token/*`.
+A Fase 3 acrescenta `GET /api/artifacts/report` e `kind: 'report'` no `view`. Em dev, o Vite encaminha
+`/artifact-view` para a 7400 como `/api`.
 
 ## Correr e parar a app (`appRuns/`, `/api/app-runs`) — 🚧
 

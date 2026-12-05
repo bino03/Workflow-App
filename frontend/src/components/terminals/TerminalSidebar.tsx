@@ -13,6 +13,7 @@ import {
 import { Button, Tooltip, type MenuProps } from 'antd';
 import { AccountPicker } from '@/components/accounts/AccountPicker';
 import { ArtifactsGroup } from '@/components/artifacts/ArtifactsGroup';
+import type { ArtifactView } from '@/types/artifacts';
 import { AccountTag } from '@/components/accounts/AccountTag';
 import { AppRunControl } from './AppRunControl';
 import type { SavedSession } from '@/types/session';
@@ -67,6 +68,11 @@ type TerminalSidebarProps = {
   onRevealAppRun: (terminalId: string) => void;
   /** Muda quando a lista de artefactos do projeto ativo muda (canal de eventos, ADR 0044). */
   artifactsRefreshKey: string;
+  /** O artefacto aberto no visualizador (realçado na lista), ou `null`. */
+  openArtifactId: string | null;
+  onOpenArtifact: (artifact: ArtifactView) => void;
+  /** A lista de ARTEFACTOS acabada de ler: o visualizador segue as republicações e fecha se o seu sair. */
+  onArtifactsListChange: (path: string, artifacts: ArtifactView[]) => void;
 };
 
 const COUNT_LABELS: Record<TerminalStatus, string> = { running: 'a correr', exited: 'terminados', stopped: 'parados' };
@@ -258,7 +264,17 @@ export function TerminalSidebar(props: TerminalSidebarProps) {
             })}
           </SidebarGroup>
         )}
-        {project && <ArtifactsGroup key={project.path} path={project.path} refreshKey={props.artifactsRefreshKey} now={props.now} />}
+        {project && (
+          <ArtifactsGroup
+            key={project.path}
+            path={project.path}
+            refreshKey={props.artifactsRefreshKey}
+            now={props.now}
+            openId={props.openArtifactId}
+            onOpen={props.onOpenArtifact}
+            onListChange={props.onArtifactsListChange}
+          />
+        )}
         {project && <BranchesGroup path={project.path} refreshKey={terminals.map((t) => t.branch ?? '').join(',')} />}
         {project && (
           <SavedSessionsGroup

@@ -24,7 +24,6 @@ quando levar várias sessões).
 
 Spec: [[../docs/features/artefactos-por-projeto]] (decisões no [[../docs/adr/0044-artefactos-por-projeto|ADR 0044]]). **Ler a spec antes de implementar qualquer fase.** Nenhuma fase a partir de um terminal servido pela 7400 em `npm run dev`. (pedido do dono, 2026-12-02)
 
-- [ ] `opus` Fase 2 — Ver um artefacto dentro da app — abre na área principal com scripts e CSS de apoio, sem chegar à API da app (origem opaca, token) · [[../docs/features/artefactos-por-projeto]] → "Fase 2"
 - [ ] `sonnet` Fase 3 — Relatórios da pasta `artifacts/` do projeto — um `.md`/`.html` escrito pelo Claude em `artifacts/` aparece e abre sem recarregar · [[../docs/features/artefactos-por-projeto]] → "Fase 3"
 
 ---

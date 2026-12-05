@@ -106,9 +106,11 @@ try {
   check('the typed one says "só no claude.ai"', (await page.evaluate(`${row(ART2)}.title`)).includes('só no claude.ai'));
   check('only meta.json for the typed one', !existsSync(join(instance.dataDir, 'artifacts', ART2, 'files')));
 
-  // ── Click: opens the claude.ai link (this phase) ──
+  // ── Click: opens the viewer (phase 2 — artifacts-viewer.mjs proves the rest); "Terminais" goes back ──
   await page.evaluate(`${row(ART1)}.click()`);
-  check('click opens the claude.ai link', (await page.evaluate(`window.__opened.at(-1)`)) === 'https://claude.ai/artifact/VerifyOnly1');
+  check('click opens the viewer', await page.waitFor(`!!document.querySelector('[data-artifact-viewer="${ART1}"]')`, 3000));
+  await page.evaluate(`document.querySelector('[data-artifact-back]').click()`);
+  await page.waitFor(`!document.querySelector('[data-artifact-viewer]')`, 3000);
 
   // ── Another project does not see them ──
   check('open Beta', await openProject(page, BETA));

@@ -1,5 +1,6 @@
 import type { FastifyError, FastifyInstance } from 'fastify';
 import { ZodError } from 'zod';
+import { isArtifactViewPath, viewNotFound } from '../artifacts/artifactViewHeaders.js';
 import { isSpaNavigation, sendSpaIndex } from './spa.js';
 
 /**
@@ -95,6 +96,7 @@ export const ErrorCode = {
   TASK_003: { status: 409, message: 'A task with this id already exists' },
   // ARTIFACT (ADR 0044)
   ARTIFACT_001: { status: 404, message: 'Artifact not found' },
+  ARTIFACT_002: { status: 409, message: 'This artifact comes from a claude.ai type and only opens there' },
 } as const satisfies Record<string, { status: number; message: string }>;
 
 export type ErrorCode = keyof typeof ErrorCode;
@@ -166,6 +168,8 @@ export function registerErrorHandler(app: FastifyInstance, { spaFallback = false
   });
 
   app.setNotFoundHandler((request, reply) => {
+    // What the router does not match under /artifact-view (e.g. `%2e%2e`) keeps that space's bare 404 and headers.
+    if (isArtifactViewPath(request.url)) return viewNotFound(reply);
     if (spaFallback && isSpaNavigation(request)) return sendSpaIndex(reply);
     const appError = new AppError('COMMON_003', `Route not found: ${request.method}`);
     return reply.status(appError.status).send(toErrorResponse(appError));

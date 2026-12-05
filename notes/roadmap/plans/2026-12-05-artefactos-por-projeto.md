@@ -13,10 +13,10 @@
 
 ## Ordem confirmada
 1. [x] `opus` Fase 1 — publicados guardados + grupo "Artefactos" na lateral — concluída 2026-12-05 (715/715, artifacts-sidebar 23/23, artifacts-live 15/15; ADR 0045 para o MCP claude-artifacts)
-2. [ ] `opus` Fase 2 — visualizador dentro da app (token, `/artifact-view`) — por começar
+2. [x] `opus` Fase 2 — visualizador dentro da app (token, `/artifact-view`) — concluída 2026-12-05 (720/720, artifacts-viewer 28/28, sem regressões em smoke/grid-slots/pane-header/terminal-menu/artifacts-sidebar)
 3. [ ] `sonnet` Fase 3 — relatórios de `<projeto>/artifacts/` — por começar
 
 - 2026-12-05, na Fase 1: o Claude Code publica pelo MCP `claude-artifacts`, não pela ferramenta `Artifact` → **ler o `content`/`edits` do transcript** (decisão do dono, ADR 0045). O cenário ao vivo é `scripts/verify/artifacts-live.mjs` (instância `--real-claude`); a confiança da pasta tem "No, exit" por omissão (ArrowDown antes do Enter).
 
 ## Próximo passo
-Fase 1 concluída, com o código por commitar. A seguir vem a tarefa 2 (Fase 2, `opus`): os tokens, `/artifact-view/:token/*` fora de `/api`, o `ArtifactViewer`/`ArtifactFrame` na área principal e `ARTIFACT_002`. A página de um artefacto está em `meta.page` (pode ser um caminho sob `root`, não só `index.html`). A 7400 continua parada.
+Fases 1 (`2730a58`) e 2 concluídas. A seguir vem a tarefa 3 (Fase 3, `sonnet`): os relatórios em `<projeto>/artifacts/`, `GET /api/artifacts/report`, `kind: 'report'` no `view` (o token já tem o `ViewTarget` pronto para isso) e o Markdown no `ArtifactViewer`. A 7400 continua parada.

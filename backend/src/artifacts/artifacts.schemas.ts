@@ -69,6 +69,9 @@ export const listArtifactsQuerySchema = z.object({ projectPath: z.string().min(1
 
 export const artifactParamsSchema = z.object({ artifactId: z.uuid() });
 
+/** `POST /api/artifacts/view` — a link to see one artifact inside the app (phase 3 adds `kind: 'report'`). */
+export const viewRequestSchema = z.discriminatedUnion('kind', [z.object({ kind: z.literal('published'), artifactId: z.uuid() })]);
+
 /** One line of the sidebar's "Artefactos" group. Mirrored in `frontend/src/types/artifacts.ts`. */
 export type ArtifactView = {
   /** Published: the artifactId · report (phase 3): 'report:' + name. */

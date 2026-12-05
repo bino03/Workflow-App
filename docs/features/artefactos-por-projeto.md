@@ -271,6 +271,11 @@ partilhado, segurança — na dúvida, `opus`) · `sonnet` (o desenho está fech
 - **2026-12-05 — A página com `root`** (ferramenta `Artifact`): fica no seu caminho sob o `root` (ex.:
   `project/Main.html`) e não como `index.html`, senão os links relativos para os ficheiros de apoio partiam. `meta.page`
   guarda esse caminho.
+- **2026-12-05 — Fase 2, pormenores que a spec não fixava**: o link do `view` aponta para a página (`…/<token>/<meta.page>`)
+  e não para a pasta, para os caminhos relativos resolverem. O visualizador segue a lista do grupo: uma republicação
+  recarrega-o com um token novo, e se a cópia sair, ele fecha. Também fecha ao escolher um terminal ou ao mudar de
+  projeto. O `TerminalsHeader` fica escondido com a grelha (o visualizador tem o seu cabeçalho). Um URL sob
+  `/artifact-view` que o router nem casa (p. ex. `%2e%2e`) recebe o mesmo 404 simples, pelo not-found global.
 
 ## Relacionado
 
