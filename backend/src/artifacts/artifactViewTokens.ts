@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto';
 
-/** What one token opens: one published copy (phase 3 adds a project report). */
-export type ViewTarget = { kind: 'published'; artifactId: string };
+/** What one token opens: one published copy, or one report of a project (with what sits beside it in `artifacts/`). */
+export type ViewTarget = { kind: 'published'; artifactId: string } | { kind: 'report'; projectPath: string; name: string };
 
 const TTL_MS = 12 * 60 * 60 * 1000;
 const MAX_TOKENS = 200;

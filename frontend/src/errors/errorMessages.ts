@@ -81,6 +81,7 @@ export const ERROR_MESSAGES: Record<string, string> = {
   TASK_003: 'Essa tarefa já foi reposta.',
   ARTIFACT_001: 'Este artefacto já não existe.',
   ARTIFACT_002: 'Este artefacto vem de um tipo do claude.ai e só se abre lá.',
+  ARTIFACT_003: 'Este relatório já não está na pasta artifacts/ do projeto.',
   APPRUN_001: 'A app deste projeto já está a correr.',
   APPRUN_002: 'Este projeto não tem as skills /run e /stop.',
   APPRUN_003: 'A app deste projeto não está a correr.',

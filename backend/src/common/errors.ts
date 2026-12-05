@@ -97,6 +97,7 @@ export const ErrorCode = {
   // ARTIFACT (ADR 0044)
   ARTIFACT_001: { status: 404, message: 'Artifact not found' },
   ARTIFACT_002: { status: 409, message: 'This artifact comes from a claude.ai type and only opens there' },
+  ARTIFACT_003: { status: 404, message: 'Report not found in the project artifacts folder' },
 } as const satisfies Record<string, { status: number; message: string }>;
 
 export type ErrorCode = keyof typeof ErrorCode;

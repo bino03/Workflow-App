@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { DeleteOutlined, ExportOutlined, FileTextOutlined, LinkOutlined } from '@ant-design/icons';
+import { DeleteOutlined, ExportOutlined, FileMarkdownOutlined, FileTextOutlined, LinkOutlined } from '@ant-design/icons';
 import type { MenuProps } from 'antd';
 import { Dropdown } from 'antd';
 import { SIDEBAR_ROW, SidebarGroup } from '@/components/terminals/SidebarGroup';
@@ -7,6 +7,7 @@ import { shortSessionDate } from '@/components/terminals/terminalDisplay';
 import { useConfirm } from '@/hooks/useConfirm';
 import { useProjectArtifacts } from '@/hooks/useProjectArtifacts';
 import type { ArtifactView } from '@/types/artifacts';
+import { deleteConfirmText, deleteLabel } from './artifactDelete';
 import { openOnClaude } from './openOnClaude';
 
 type ArtifactsGroupProps = {
@@ -27,9 +28,9 @@ function formatSize(bytes: number) {
 }
 
 /**
- * ARTEFACTOS na lateral (ADR 0044): os artefactos publicados nos terminais deste projeto, mais recentes primeiro.
- * Clicar abre o visualizador na área principal (os de um tipo só têm o link). O menu de contexto tem "Abrir no
- * claude.ai" e "Apagar cópia" (só a cópia local).
+ * ARTEFACTOS na lateral (ADR 0044): os publicados nos terminais deste projeto e os relatórios de `artifacts/`, mais
+ * recentes primeiro. Clicar abre o visualizador na área principal (os de um tipo só têm o link). O menu de contexto tem
+ * "Abrir no claude.ai" (publicados) e o apagar: a cópia de um publicado, o ficheiro de um relatório (ADR 0046).
  */
 export function ArtifactsGroup({ path, refreshKey, now, openId, onOpen, onListChange }: ArtifactsGroupProps) {
   const { artifacts, remove } = useProjectArtifacts(path, refreshKey);
@@ -43,19 +44,13 @@ export function ArtifactsGroup({ path, refreshKey, now, openId, onOpen, onListCh
 
   const menuFor = (artifact: ArtifactView): MenuProps => ({
     items: [
-      { key: 'open', icon: <ExportOutlined />, label: 'Abrir no claude.ai', disabled: !artifact.url },
-      ...(artifact.kind === 'published' ? [{ key: 'delete', icon: <DeleteOutlined />, label: 'Apagar cópia', danger: true }] : []),
+      // Um relatório não tem link no claude.ai: o menu só tem o apagar.
+      ...(artifact.kind === 'published' ? [{ key: 'open', icon: <ExportOutlined />, label: 'Abrir no claude.ai', disabled: !artifact.url }] : []),
+      { key: 'delete', icon: <DeleteOutlined />, label: deleteLabel(artifact), danger: true },
     ],
     onClick: ({ key }) => {
       if (key === 'open') openOnClaude(artifact);
-      if (key === 'delete')
-        confirm({
-          title: 'Apagar a cópia deste artefacto?',
-          actionLabel: 'Apagar cópia',
-          danger: true,
-          message: `"${artifact.title}" sai da lista deste projeto. O artefacto no claude.ai fica como está.`,
-          onConfirm: () => remove(artifact.id),
-        });
+      if (key === 'delete') confirm({ ...deleteConfirmText(artifact), danger: true, onConfirm: () => remove(artifact) });
     },
   });
 
@@ -74,12 +69,12 @@ export function ArtifactsGroup({ path, refreshKey, now, openId, onOpen, onListCh
               type="button"
               data-artifact-item={artifact.id}
               aria-current={open ? 'true' : undefined}
-              title={`${artifact.title} · ${formatSize(artifact.sizeBytes)}${artifact.viewable ? '' : ' · só no claude.ai'}`}
+              title={`${artifact.kind === 'report' ? `artifacts/${artifact.name ?? ''}` : artifact.title} · ${formatSize(artifact.sizeBytes)}${artifact.viewable ? '' : ' · só no claude.ai'}`}
               onClick={() => onOpen(artifact)}
               className={`${SIDEBAR_ROW} !pl-2 cursor-pointer ${open ? 'bg-accent-subtle shadow-[inset_2px_0_0_var(--wfa-color-accent)]' : 'bg-transparent hover:bg-surface-2'}`}
             >
               <span className="w-3.5 flex-none flex justify-center text-text-3 text-[12px]" aria-hidden>
-                {artifact.viewable ? <FileTextOutlined /> : <LinkOutlined />}
+                {!artifact.viewable ? <LinkOutlined /> : artifact.format === 'md' ? <FileMarkdownOutlined /> : <FileTextOutlined />}
               </span>
               <span className="flex-1 min-w-0 truncate">{artifact.title}</span>
               <span className="flex-none font-mono text-[10.5px] text-text-3">{shortSessionDate(artifact.updatedAt, now)}</span>

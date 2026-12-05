@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
+import { Markdown } from '@/components/common/Markdown';
 import { ErrorHandler } from '@/errors/errorHandler';
-import { getArtifactViewUrl } from '@/services/artifactsService';
+import { getArtifactViewUrl, getReportText } from '@/services/artifactsService';
+import type { ArtifactView } from '@/types/artifacts';
 
 /**
  * ADR 0044 ponto 6: scripts, formulários e rede, **nunca `allow-same-origin`** — a página tem origem opaca e não chega
@@ -9,22 +11,30 @@ import { getArtifactViewUrl } from '@/services/artifactsService';
 const SANDBOX = 'allow-scripts allow-popups allow-forms allow-modals allow-downloads';
 
 type ArtifactFrameProps = {
-  artifactId: string;
-  title: string;
-  /** Muda (Recarregar, ou uma republicação) para pedir um link novo e recarregar a página. */
+  projectPath: string;
+  artifact: ArtifactView;
+  /** Muda (Recarregar, ou uma versão nova) para voltar a pedir e recarregar. */
   reloadKey: string;
 };
 
-/** A cópia local de um artefacto num iframe isolado, servida por um link com token (`/artifact-view/<token>/…`). */
-export function ArtifactFrame({ artifactId, title, reloadKey }: ArtifactFrameProps) {
-  const [src, setSrc] = useState<{ key: string; url: string } | null>(null);
+/**
+ * O conteúdo de um artefacto: uma página (cópia de um publicado ou relatório `.html`) num iframe isolado, servida por
+ * um link com token (`/artifact-view/<token>/…`); um relatório `.md` com o `Markdown` da app.
+ */
+export function ArtifactFrame({ projectPath, artifact, reloadKey }: ArtifactFrameProps) {
+  const [loaded, setLoaded] = useState<{ key: string; url?: string; text?: string } | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
-  const requestKey = `${artifactId}:${reloadKey}`;
+  const requestKey = `${artifact.id}:${reloadKey}`;
+  const { kind, id, name, format } = artifact;
 
   useEffect(() => {
     let cancelled = false;
-    getArtifactViewUrl(artifactId)
-      .then((url) => !cancelled && setSrc({ key: requestKey, url }))
+    const request =
+      format === 'md'
+        ? getReportText(projectPath, name ?? '').then((text) => ({ key: requestKey, text }))
+        : getArtifactViewUrl(projectPath, { kind, id, name }).then((url) => ({ key: requestKey, url }));
+    request
+      .then((result) => !cancelled && setLoaded(result))
       .catch((error: unknown) => {
         if (cancelled) return;
         ErrorHandler.handle(error);
@@ -33,9 +43,16 @@ export function ArtifactFrame({ artifactId, title, reloadKey }: ArtifactFramePro
     return () => {
       cancelled = true;
     };
-  }, [artifactId, requestKey]);
+  }, [projectPath, requestKey, kind, id, name, format]);
 
-  if (failed === requestKey) return <p className="m-0 p-6 text-center text-text-3">Não foi possível abrir a cópia deste artefacto.</p>;
-  if (src?.key !== requestKey) return <p className="m-0 p-6 text-center text-text-3">A abrir…</p>;
-  return <iframe key={src.url} src={src.url} title={title} sandbox={SANDBOX} data-artifact-frame className="flex-1 min-h-0 w-full border-0" />;
+  if (failed === requestKey) return <p className="m-0 p-6 text-center text-text-3">Não foi possível abrir este artefacto.</p>;
+  if (loaded?.key !== requestKey) return <p className="m-0 p-6 text-center text-text-3">A abrir…</p>;
+  if (loaded.text !== undefined) {
+    return (
+      <div className="flex-1 min-h-0 overflow-y-auto" data-artifact-markdown>
+        <Markdown className="max-w-[860px] mx-auto px-8 py-6 text-[14px]">{loaded.text}</Markdown>
+      </div>
+    );
+  }
+  return <iframe key={loaded.url} src={loaded.url} title={artifact.title} sandbox={SANDBOX} data-artifact-frame className="flex-1 min-h-0 w-full border-0" />;
 }

@@ -316,7 +316,12 @@ export async function buildApp({
   app.addHook('onClose', async () => artifactIngest.stop());
   await app.register(artifactsRoutes, { artifactStore, allowedRoots: config.terminals.allowedRoots, onChange: artifactsChanged });
   // Seeing a copy inside the app: a link with a token, outside /api (ADR 0044 point 5).
-  await app.register(artifactViewRoutes, { artifactStore, tokens: new ArtifactViewTokens(), dataDir: config.dataDir });
+  await app.register(artifactViewRoutes, {
+    artifactStore,
+    tokens: new ArtifactViewTokens(),
+    dataDir: config.dataDir,
+    allowedRoots: config.terminals.allowedRoots,
+  });
   await app.register(usageRoutes, { dataDir: config.dataDir, activeAccountId: () => accountsService.activeAccountId() });
   await app.register(sessionsRoutes, { sessions: sessionsReader, stateStore, terminalsService, allowedRoots: config.terminals.allowedRoots });
   await app.register(foldersRoutes, {

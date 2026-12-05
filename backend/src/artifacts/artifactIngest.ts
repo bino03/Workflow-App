@@ -73,8 +73,29 @@ export class ArtifactIngest {
   }
 
   private onChange({ terminalId, path }: SessionStateChange): void {
+    if (path === SESSION_STATE_FILES.artifactsTouch) {
+      this.touched(terminalId);
+      return;
+    }
     if (!path.startsWith(`${SESSION_STATE_FILES.artifacts}/`) || !path.endsWith('.json')) return;
     this.schedule(terminalId, this.debounceMs);
+  }
+
+  /**
+   * Phase 3: a report in `<project>/artifacts/` was written. Nothing to copy (reports are read from the disk); the
+   * open pages only need to reread the list of the terminal's project — its SAVED cwd, never the hook's.
+   */
+  private touched(terminalId: string): void {
+    const key = `touch:${terminalId}`;
+    clearTimeout(this.timers.get(key));
+    this.timers.set(
+      key,
+      setTimeout(() => {
+        this.timers.delete(key);
+        const projectPath = this.options.terminalCwd(terminalId);
+        if (projectPath) this.options.onChange(projectPath);
+      }, this.debounceMs),
+    );
   }
 
   private schedule(terminalId: string, delay: number): void {

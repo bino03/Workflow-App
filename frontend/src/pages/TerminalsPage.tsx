@@ -976,7 +976,7 @@ export function TerminalsPage() {
       <OpenFolderModal open={openFolderOpen} onClose={() => setOpenFolderOpen(false)} onOpen={(path) => handleCreate({ cwd: path, mode: 'new' })} />
       <div className="flex-1 min-w-0 flex flex-col">
         {errorState}
-        {!error && shownArtifact && <ArtifactViewer key={shownArtifact.id} artifact={shownArtifact} now={now} onClose={closeArtifact} />}
+        {!error && shownArtifact && <ArtifactViewer key={shownArtifact.id} projectPath={openArtifact?.path ?? ''} artifact={shownArtifact} now={now} onClose={closeArtifact} />}
         {/* A grelha fica montada por baixo do visualizador: voltar não refaz os terminais. */}
         <div className={shownArtifact ? 'hidden' : 'contents'}>
         {!error && (

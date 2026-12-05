@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Estado** | 🚧 Em curso |
+| **Estado** | ✅ Implementada (2026-12-05) |
 | **Criada** | 2026-12-02 |
 
 > Escrita para uma sessão que **não viu a conversa que a originou**. Se algo só faz sentido com contexto
@@ -53,7 +53,7 @@ PC (o scratchpad apagou-se), continua lá e abre igual.
   Na cópia isso fica partido, e é aceite.
 - Renomear, mover entre projetos, pastas, etiquetas ou pesquisa nos artefactos.
 - Subpastas de `<projeto>/artifacts/` e outros formatos (PDF, imagens soltas). Só `.html`/`.md` no primeiro nível.
-- Editar um relatório na app; apagar ficheiros do projeto (a app só lê `artifacts/`).
+- Editar um relatório na app; apagar outros ficheiros do projeto (só um relatório, ver §7 e o ADR 0046).
 - Ver artefactos pelo bot do Telegram ou noutra página da app (Projetos, Biblioteca).
 - Um limite global de espaço em `DATA_DIR/artifacts/`.
 
@@ -276,6 +276,9 @@ partilhado, segurança — na dúvida, `opus`) · `sonnet` (o desenho está fech
   recarrega-o com um token novo, e se a cópia sair, ele fecha. Também fecha ao escolher um terminal ou ao mudar de
   projeto. O `TerminalsHeader` fica escondido com a grelha (o visualizador tem o seu cabeçalho). Um URL sob
   `/artifact-view` que o router nem casa (p. ex. `%2e%2e`) recebe o mesmo 404 simples, pelo not-found global.
+- **2026-12-05 — Apagar relatórios** ([[../adr/0046-apagar-relatorios-do-projeto|ADR 0046]], com o dono, antes da Fase 3):
+  um relatório também se apaga na app, e isso apaga o ficheiro de `artifacts/` (confirmação; só um `.html`/`.md` do
+  primeiro nível). `DELETE /api/artifacts/report?projectPath=&name=`. Apagar no claude.ai continua de fora.
 
 ## Relacionado
 

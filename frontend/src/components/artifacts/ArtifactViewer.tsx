@@ -4,12 +4,15 @@ import { Button } from 'antd';
 import { shortSessionDate } from '@/components/terminals/terminalDisplay';
 import { ErrorHandler } from '@/errors/errorHandler';
 import { useConfirm } from '@/hooks/useConfirm';
-import { deleteArtifact } from '@/services/artifactsService';
+import { removeArtifact } from '@/services/artifactsService';
 import type { ArtifactView } from '@/types/artifacts';
 import { ArtifactFrame } from './ArtifactFrame';
+import { deleteConfirmText, deleteLabel } from './artifactDelete';
 import { openOnClaude } from './openOnClaude';
 
 type ArtifactViewerProps = {
+  /** O projeto ativo — o de um relatório. */
+  projectPath: string;
   artifact: ArtifactView;
   now: number;
   /** Volta à grelha dos terminais (botão "Terminais" ou `Esc` fora do iframe). */
@@ -17,10 +20,11 @@ type ArtifactViewerProps = {
 };
 
 /**
- * Um artefacto na área principal dos Terminais (ADR 0044, Fase 2): a grelha fica montada por baixo (`hidden`), por isso
- * voltar não refaz os terminais. Um artefacto de um tipo do claude.ai não tem cópia para ver: só o link.
+ * Um artefacto na área principal dos Terminais (ADR 0044): a grelha fica montada por baixo (`hidden`), por isso voltar
+ * não refaz os terminais. Um relatório `.md` vê-se com o `Markdown` da app (Fase 3). Um artefacto de um tipo do
+ * claude.ai não tem cópia para ver: só o link. Apagar é a cópia de um publicado, ou o ficheiro de um relatório (ADR 0046).
  */
-export function ArtifactViewer({ artifact, now, onClose }: ArtifactViewerProps) {
+export function ArtifactViewer({ projectPath, artifact, now, onClose }: ArtifactViewerProps) {
   const [reloadKey, setReloadKey] = useState(0);
   const confirm = useConfirm();
 
@@ -35,13 +39,11 @@ export function ArtifactViewer({ artifact, now, onClose }: ArtifactViewerProps) 
 
   const askDelete = () =>
     confirm({
-      title: 'Apagar a cópia deste artefacto?',
-      actionLabel: 'Apagar cópia',
+      ...deleteConfirmText(artifact),
       danger: true,
-      message: `"${artifact.title}" sai da lista deste projeto. O artefacto no claude.ai fica como está.`,
       onConfirm: async () => {
         try {
-          await deleteArtifact(artifact.id);
+          await removeArtifact(projectPath, artifact);
           onClose();
         } catch (error) {
           ErrorHandler.handle(error);
@@ -59,7 +61,7 @@ export function ArtifactViewer({ artifact, now, onClose }: ArtifactViewerProps) 
           {artifact.title}
         </span>
         <span className="flex-none font-mono text-[10.5px] text-text-3">
-          {artifact.format.toUpperCase()} · {shortSessionDate(artifact.updatedAt, now)}
+          {artifact.kind === 'report' ? `artifacts/${artifact.name ?? ''}` : artifact.format.toUpperCase()} · {shortSessionDate(artifact.updatedAt, now)}
         </span>
         {artifact.viewable && (
           <Button size="small" type="text" icon={<ReloadOutlined />} onClick={() => setReloadKey((key) => key + 1)} title="Recarregar" aria-label="Recarregar" />
@@ -69,12 +71,10 @@ export function ArtifactViewer({ artifact, now, onClose }: ArtifactViewerProps) 
             Abrir no claude.ai
           </Button>
         )}
-        {artifact.kind === 'published' && (
-          <Button size="small" type="text" danger icon={<DeleteOutlined />} onClick={askDelete} title="Apagar cópia" aria-label="Apagar cópia" />
-        )}
+        <Button size="small" type="text" danger icon={<DeleteOutlined />} onClick={askDelete} title={deleteLabel(artifact)} aria-label={deleteLabel(artifact)} />
       </div>
       {artifact.viewable ? (
-        <ArtifactFrame artifactId={artifact.id} title={artifact.title} reloadKey={`${artifact.updatedAt}:${reloadKey}`} />
+        <ArtifactFrame projectPath={projectPath} artifact={artifact} reloadKey={`${artifact.updatedAt}:${reloadKey}`} />
       ) : (
         <div className="flex-1 flex flex-col items-center justify-center gap-3 p-6 text-center text-text-2">
           <p className="m-0">Este artefacto vem de um tipo do claude.ai: não há cópia para ver aqui.</p>

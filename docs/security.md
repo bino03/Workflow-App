@@ -141,7 +141,17 @@ separador), `Referrer-Policy: no-referrer` (o token não sai para um CDN que a p
 `no-store`. No browser, o iframe tem `sandbox="allow-scripts allow-popups allow-forms allow-modals allow-downloads"`:
 a página corre scripts e usa a rede, mas não chega ao cookie (`strict`, `httpOnly`) nem à API (pedido de origem
 opaca, sem CORS). Provado no `scripts/verify/artifacts-viewer.mjs`: um `fetch('/api/terminals')` da página não devolve
-a lista. Quem copiar o link de dentro do iframe abre só esse artefacto, e só até o token expirar.
+a lista. Quem copiar o link de dentro do iframe abre só esse artefacto, e só até o token expirar. O token de um
+**relatório** abre só a pasta `<projeto>/artifacts/` desse projeto (ficheiros regulares com o `realpath` lá dentro), nada
+acima dela.
+
+**Apagar um relatório** ([[adr/0046-apagar-relatorios-do-projeto]]): a única escrita da app numa pasta de projeto fora
+de um terminal e do `git`. `DELETE /api/artifacts/report` (sessão) faz `unlink` de **um** ficheiro: o projeto passa por
+`resolveAllowedPath`, o nome é só um nome (sem separadores, `..`, unidade, caracteres de controlo, nem a começar por
+`.`) que acaba em `.html`/`.md`, no primeiro nível de `artifacts/`, regular (não um link nem uma pasta), com o
+`realpath` da pasta dentro do projeto. Nunca recursivo, nunca a pasta. O hook, num `Write`/`Edit`/`MultiEdit` dentro de
+`<cwd>/artifacts/`, grava só `artifacts-touch.json` = `{at}` (nem o caminho nem o texto); o backend avisa o projeto do
+`cwd` **guardado** do terminal.
 
 **As sessões guiadas** ([[adr/0020-sessoes-guiadas]]) acrescentam três superfícies, cada uma estreita:
 - **Uma rota REST que escreve num PTY** (`POST /api/guided/:id/message`). Sessão obrigatória como as outras (o

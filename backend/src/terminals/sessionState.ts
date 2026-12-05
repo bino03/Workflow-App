@@ -16,6 +16,8 @@ export const SESSION_STATE_FILES = {
   push: 'push.json',
   /** `<terminal id>/artifacts/<ms>-<rand>.json` = one Artifact publication to copy (ADR 0044), deleted once copied. */
   artifacts: 'artifacts',
+  /** `<terminal id>/artifacts-touch.json` = `{ at }` after a Write/Edit in `<cwd>/artifacts/` (ADR 0044, phase 3). */
+  artifactsTouch: 'artifacts-touch.json',
 } as const;
 
 /** The env var that ties a hook to a terminal. Never inherited from the backend (spawnClaude.ts denylist). */
@@ -34,6 +36,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
  * its content: ADR 0039 derives the subagent's file from it); never a prompt, a message or a tool input otherwise. A Bash
  * command is only tested against PUSH (ADR 0035): a push or a merge leaves `push.json` = `{at}`, nothing of the command.
  * An Artifact publication (ADR 0044) leaves its link, ids, title and file paths — never `edits` nor the page's text.
+ * A Write/Edit inside `<cwd>/artifacts/` leaves `artifacts-touch.json` = `{at}` (the reports changed), nothing else.
  *
  * Mapping (ADR 0031 point 3): SessionStart/Stop → waiting · UserPromptSubmit/PostToolUse → working ·
  * PermissionRequest, PreToolUse(AskUserQuestion), Notification other than idle_prompt → needs-you. A Notification
@@ -85,6 +88,18 @@ function recordPush(data, dir, at) {
   if (typeof command !== 'string' || !PUSH.test(command)) return;
   fs.mkdirSync(dir, { recursive: true });
   writeAtomic(path.join(dir, 'push.json'), JSON.stringify({ at }));
+}
+// ADR 0044, phase 3: a Write/Edit of a file in <cwd>/artifacts/ leaves artifacts-touch.json = {at}, so the backend
+// tells the open pages to reread that project's list. Only the time: never the path nor the text.
+const FILE_TOOLS = new Set(['Write', 'Edit', 'MultiEdit']);
+function recordReportTouch(data, dir, at) {
+  if (data.hook_event_name !== 'PostToolUse' || !FILE_TOOLS.has(data.tool_name)) return;
+  const file = data.tool_input && data.tool_input.file_path;
+  if (typeof file !== 'string' || typeof data.cwd !== 'string') return;
+  const rel = path.relative(path.join(data.cwd, 'artifacts'), path.resolve(data.cwd, file));
+  if (!rel || rel.startsWith('..') || path.isAbsolute(rel)) return;
+  fs.mkdirSync(dir, { recursive: true });
+  writeAtomic(path.join(dir, 'artifacts-touch.json'), JSON.stringify({ at }));
 }
 const AGENT_TOOLS = new Set(['Agent', 'Task']);
 const text = (v, max) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, max) : null);
@@ -200,6 +215,7 @@ if (typeof id === 'string' && UUID.test(id)) {
       try { recordAgent(data, dir, at); } catch {}
       try { recordPush(data, dir, at); } catch {}
       try { recordArtifact(data, dir, at); } catch {}
+      try { recordReportTouch(data, dir, at); } catch {}
       const activity = activityOf(data, dir);
       if (!activity) return;
       fs.mkdirSync(dir, { recursive: true });
