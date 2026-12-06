@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
 import { ArrowLeftOutlined, EllipsisOutlined, FileMarkdownOutlined, FileTextOutlined, LinkOutlined } from '@ant-design/icons';
 import { Button, Dropdown } from 'antd';
-import { shortSessionDate } from '@/components/terminals/terminalDisplay';
 import { useConfirm } from '@/hooks/useConfirm';
 import type { ArtifactView } from '@/types/artifacts';
+import { groupByDay, timeOf } from './artifactDays';
 import { artifactMenu } from './artifactMenu';
 
 type Filter = 'all' | 'published' | 'report';
@@ -89,8 +89,16 @@ export function ArtifactsGallery({ projectName, artifacts, seenAt, now, onOpen, 
             )}
           </p>
         )}
+        {groupByDay(shown, now).map((day) => (
+        <section key={day.key} data-artifact-day={day.label} aria-label={`${day.label}: ${day.count}`} className="mb-6 last:mb-0">
+          <h2 className="m-0 mb-2.5 flex items-baseline gap-2 pb-1.5 border-b border-border">
+            <span className="text-[13px] leading-[18px] font-semibold text-text-1 first-letter:uppercase">{day.label}</span>
+            <span className="font-mono text-[11px] text-text-3" data-artifact-day-count>
+              {day.count}
+            </span>
+          </h2>
         <div className="grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-3">
-          {shown.map((artifact) => {
+          {day.artifacts.map((artifact) => {
             const fresh = seenAt !== undefined && artifact.updatedAt > seenAt;
             const menu = artifactMenu(artifact, confirm, remove);
             return (
@@ -115,7 +123,7 @@ export function ArtifactsGallery({ projectName, artifacts, seenAt, now, onOpen, 
                       <span className="flex items-center gap-1.5 text-[11.5px] text-text-3">
                         {fresh && <span className="font-semibold text-accent">● novo ·</span>}
                         <span className="truncate">
-                          {artifact.kind === 'report' ? 'Relatório' : 'Publicado'} · {artifact.format.toUpperCase()} · {shortSessionDate(artifact.updatedAt, now)}
+                          {artifact.kind === 'report' ? 'Relatório' : 'Publicado'} · {artifact.format.toUpperCase()} · {timeOf(artifact.updatedAt)}
                         </span>
                       </span>
                     </span>
@@ -135,6 +143,8 @@ export function ArtifactsGallery({ projectName, artifacts, seenAt, now, onOpen, 
             );
           })}
         </div>
+        </section>
+        ))}
       </div>
     </section>
   );

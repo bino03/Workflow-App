@@ -287,6 +287,9 @@ partilhado, segurança — na dúvida, `opus`) · `sonnet` (o desenho está fech
   `hidden`). Um cartão abre o visualizador; o voltar dele ("Artefactos", ou `Esc`) regressa à galeria, e a galeria
   volta aos terminais ("Terminais", `Esc`, ou o mesmo botão). O menu de cada cartão ("⋯" ou clique direito) é o de
   antes. O "visto" fica no `localStorage` ([[../database]]). Sem atalho de teclado por agora.
+- **2026-12-06 — A galeria por dia** (pedido do dono): os cartões agrupam-se pelo dia do `updatedAt` (hora local),
+  mais recentes primeiro, cada dia com um título — "Hoje", "Ontem", ou "quinta, 3 dez" (com o ano, se for outro) —
+  e a contagem ("2 artefactos"). No cartão fica só a hora. Um filtro que deixa um dia vazio não mostra esse dia.
 
 ## Relacionado
 

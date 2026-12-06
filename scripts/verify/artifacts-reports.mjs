@@ -8,7 +8,7 @@
 //   node scripts/verify/instance.mjs start --fresh
 //   node scripts/verify/artifacts-reports.mjs [run dir]
 //   node scripts/verify/instance.mjs stop --clean
-import { existsSync, mkdirSync, renameSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, renameSync, utimesSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { checker, login, openBrowser, openProject, readInstance, sleep } from './cdp.mjs';
 
@@ -117,6 +117,20 @@ try {
   await page.evaluate(`${confirmButton('Apagar ficheiro')}.click()`);
   check('the row goes, and the file', (await page.waitFor(`!${row('report:relatorio.md')}`, 5000)) && !existsSync(join(reports, 'relatorio.md')));
   check('what was never listed stays (sub/, .pdf)', existsSync(join(reports, 'sub', 'escondido.md')) && existsSync(join(reports, 'documento.pdf')));
+
+  // ── The gallery groups by day, with each day's count (the report's date is its file's mtime) ──
+  const daysAgo = (n) => { const d = new Date(); d.setDate(d.getDate() - n); d.setHours(12, 0, 0, 0); return d; };
+  for (const [name, ago] of [['hoje-a.md', 0], ['hoje-b.md', 0], ['ontem.md', 1], ['antigo.md', 3]]) {
+    writeFileSync(join(reports, name), `# ${name}`);
+    if (ago > 0) utimesSync(join(reports, name), daysAgo(ago), daysAgo(ago));
+  }
+  touch();
+  const days = `[...document.querySelectorAll('[data-artifact-day]')].map((s) => s.dataset.artifactDay + ' | ' + s.querySelector('[data-artifact-day-count]').textContent + ' | ' + [...s.querySelectorAll('[data-artifact-item]')].map((e) => e.dataset.artifactItem).join(','))`;
+  check('one section per day, newest first, with the count', await page.waitFor(`(() => { const d = ${days}; return d.length === 3 && d[0] === 'Hoje | 2 artefactos | report:hoje-b.md,report:hoje-a.md' && d[1] === 'Ontem | 1 artefacto | report:ontem.md' && /^(domingo|segunda|terça|quarta|quinta|sexta|sábado), \\d+ [a-z]{3} \\| 1 artefacto \\| report:antigo.md$/.test(d[2]); })()`, 5000), JSON.stringify(await page.evaluate(days)));
+  check('a card in a day shows only its time', /· \d\d:\d\d$/.test((await page.evaluate(`${row('report:ontem.md')}.textContent`)).trim()));
+  await page.evaluate(`[...document.querySelectorAll('[data-artifacts-gallery] .filter-chip')][1].click()`);
+  check('a filter with nothing in it leaves no empty day', await page.waitFor(`document.querySelectorAll('[data-artifact-day]').length === 0`, 3000));
+  await page.evaluate(`[...document.querySelectorAll('[data-artifacts-gallery] .filter-chip')][0].click()`);
 
   // ── Another project does not see Alfa's reports ──
   writeFileSync(join(reports, 'outro.md'), '# outro');

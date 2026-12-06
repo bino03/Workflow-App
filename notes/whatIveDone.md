@@ -1363,3 +1363,10 @@ Guardar o verbatim importa: vários bullets são vagos, e o log preserva o que f
 - Testes: `artifacts-sidebar.mjs` reescrito para o botão e a galeria, 39/39; `artifacts-viewer.mjs` 28/28, `artifacts-reports.mjs` 23/23, `smoke.mjs` 6/6, `grid-slots.mjs` 13/13. Os dois `-live` foram adaptados mas não corridos (gastam quota; o `artifacts-live` publica no claude.ai). `tsc -b` e `eslint` limpos.
 - Files: frontend/src/components/artifacts/{ArtifactsGallery.tsx,artifactMenu.tsx,ArtifactViewer.tsx}, ArtifactsGroup.tsx (apagado), frontend/src/hooks/{useProjectArtifacts.ts,useArtifactsSeen.ts}, frontend/src/components/terminals/TerminalSidebar.tsx, frontend/src/pages/TerminalsPage.tsx, scripts/verify/artifacts-{sidebar,viewer,reports,live,reports-live}.mjs, docs/{code-map,database,commands}.md, docs/features/artefactos-por-projeto.md
 - Pedido direto do dono (2026-12-06), sem item no ToDo.
+
+## 2026-12-06 — Artefactos: a galeria agrupada por dia
+
+- Pedido do dono: ver na galeria, por dia, quantos artefactos houve. Os cartões agrupam-se pelo dia do `updatedAt` (hora local do browser), mais recentes primeiro; cada dia tem um título ("Hoje", "Ontem", "quinta, 3 dez", com o ano se for outro) e a contagem ("1 artefacto", "2 artefactos"). O cartão passou a mostrar só a hora. Com um filtro, um dia sem nada não aparece.
+- Testes: `artifacts-reports.mjs` ganhou o caso dos dias (relatórios com o mtime de ontem e de há 3 dias), 26/26; `artifacts-sidebar.mjs` 39/39; `tsc -b` e `eslint` limpos.
+- Files: frontend/src/components/artifacts/{artifactDays.ts,ArtifactsGallery.tsx}, scripts/verify/artifacts-reports.mjs, docs/{code-map,commands}.md, docs/features/artefactos-por-projeto.md
+- Pedido direto do dono (2026-12-06), sem item no ToDo.
