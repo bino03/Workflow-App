@@ -493,9 +493,10 @@
   .question-focus .option-card .text-\[14px\] { font-size: 15px; }
 
   /* A ideia no Novo projeto: letra grande sobre uma linha, que acende ao escrever. */
-  .idea-input.ant-input-textarea-affix-wrapper,
+  /* O espaço fica só no texto (a moldura a 0), para o que se escreve não encostar à borda. */
+  .idea-input.ant-input-textarea-affix-wrapper { padding: 0; }
   .idea-input textarea.ant-input {
-    padding: 6px 0 12px;
+    padding: 12px 16px 14px;
     font-size: 19px;
     line-height: 28px;
     color: var(--wfa-color-text-1);
