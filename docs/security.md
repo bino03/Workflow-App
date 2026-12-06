@@ -163,7 +163,7 @@ de um terminal e do `git`. `DELETE /api/artifacts/report` (sessão) faz `unlink`
   resposta vem de um ficheiro que só o backend escreve, para o `requestId` que está à espera. Com `remote: true` no
   `guided-control` ([[adr/0033-continuar-no-claude-app]]), uma pergunta e uma permissão que as regras não aprovam saem sem
   decidir: pergunta a TUI, e o Claude app mostra. O Automático e a regra do destino continuam a aprovar.
-- **Um segundo paste do backend, fixo** (`POST /api/guided/:id/remote`): a linha `/remote-control Novo projeto · create`,
+- **Um segundo paste do backend, fixo** (`POST /api/guided/:id/remote`): a linha `/remote-control Novo projeto`,
   construída no backend (`remoteControlLine`), só em `waiting-text` e uma só vez (`/remote-control` alterna). Fica o risco
   do 0017: quem tem o login claude.ai do dono vê e responde à sessão. Um `--resume` volta sempre sem remote control.
 - **Duas permissões no `--settings` das sessões guiadas**: escrever em `DATA_DIR/guided/**` (o `result.json` e os

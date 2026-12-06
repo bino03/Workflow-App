@@ -271,7 +271,7 @@ describe('GuidedService', () => {
       expect(fake.calls.pasted).toEqual([]);
 
       const view = await service.continueInApp(id, 'hidden');
-      expect(fake.calls.pasted).toEqual([{ id: terminalId, text: '/remote-control Novo projeto · create' }]);
+      expect(fake.calls.pasted).toEqual([{ id: terminalId, text: '/remote-control Novo projeto' }]);
       expect(readControl(id)).toMatchObject({ remote: true, display: 'hidden', mode: 'ask', purpose: 'create' });
       // The status stays the real one: the slash command runs, no Stop follows it.
       expect(view).toMatchObject({ remote: true, display: 'hidden', status: 'working' });

@@ -62,7 +62,7 @@ export function GuidedModeSelect({ view, busy, act }: { view: GuidedView; busy: 
   );
 }
 
-type GuidedAct = (action: () => Promise<unknown>) => Promise<boolean>;
+export type GuidedAct = (action: () => Promise<unknown>) => Promise<boolean>;
 
 type GuidedConversationProps = {
   view: GuidedView;
@@ -78,7 +78,7 @@ type GuidedConversationProps = {
   copyable?: boolean;
 };
 
-function JumpToEndButton({ onClick }: { onClick: () => void }) {
+export function JumpToEndButton({ onClick }: { onClick: () => void }) {
   return (
     <Button
       shape="circle"
@@ -96,7 +96,7 @@ function JumpToEndButton({ onClick }: { onClick: () => void }) {
  * ADR 0033, "Esconder aqui": no lugar da conversa, o aviso de que o terminal continua em fundo e a resposta é no
  * Claude app. O cabeçalho e o painel do fim (parada, criada, falhou) ficam com quem usa a conversa.
  */
-function InAppNotice({ busy, onShow }: { busy: boolean; onShow: () => void }) {
+export function InAppNotice({ busy, onShow }: { busy: boolean; onShow: () => void }) {
   return (
     <section className="card p-5 flex items-start gap-3" aria-label="No Claude app" data-in-app-notice>
       <span className="state-icon is-work mt-1" aria-hidden />
@@ -114,7 +114,7 @@ function InAppNotice({ busy, onShow }: { busy: boolean; onShow: () => void }) {
 }
 
 /** "Manter aberto": a faixa que lembra onde se responde, com a troca para Esconder aqui. */
-function InAppBanner({ busy, waiting, onHide }: { busy: boolean; waiting: boolean; onHide: () => void }) {
+export function InAppBanner({ busy, waiting, onHide }: { busy: boolean; waiting: boolean; onHide: () => void }) {
   return (
     <div className="status-banner flex items-center gap-3 px-4 py-2.5" role="status" data-in-app-banner>
       <span className={`state-icon ${waiting ? 'is-wait' : 'is-work'}`} aria-hidden />

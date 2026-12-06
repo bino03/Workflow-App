@@ -63,9 +63,12 @@ const OPEN_ENDED: readonly GuidedPurpose[] = ['upwork'];
 /** Purposes that can continue in the Claude app (ADR 0033): only the creation for now. */
 const REMOTE_PURPOSES: readonly GuidedPurpose[] = ['create'];
 
-/** The only line the backend writes to turn remote control on: fixed, built here, never from the client (ADR 0033). */
+/**
+ * The only line the backend writes to turn remote control on: fixed, built here, never from the client (ADR 0033).
+ * The name is the screen's, without the Workflow command behind it (ADR 0048).
+ */
 export function remoteControlLine(purpose: GuidedPurpose): string {
-  return `/remote-control ${GUIDED_COMMANDS[purpose].label} · ${purpose}`;
+  return `/remote-control ${GUIDED_COMMANDS[purpose].label}`;
 }
 
 /**

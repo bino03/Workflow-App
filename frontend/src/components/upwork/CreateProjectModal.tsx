@@ -55,7 +55,7 @@ export function CreateProjectModal({ applicationId, onClose }: CreateProjectModa
       title="Criar projeto"
       footer={
         <div className="flex items-center gap-2">
-          <span className="text-[12px] text-text-3">Abre o Novo projeto com o /create do Workflow</span>
+          <span className="text-[12px] text-text-3">Abre o Novo projeto com esta candidatura</span>
           <span className="flex-1" />
           <Button onClick={close} disabled={isSubmitting}>
             Cancelar
@@ -68,7 +68,7 @@ export function CreateProjectModal({ applicationId, onClose }: CreateProjectModa
     >
       <form className="flex flex-col gap-3" onSubmit={(event) => event.preventDefault()} noValidate>
         <p className="m-0 text-[13.5px] leading-[21px] text-text-2">
-          O /create recebe tudo o que a candidatura tem: o anúncio, a carta enviada, o plano técnico, as perguntas ao cliente,
+          A entrevista do Novo projeto recebe tudo o que a candidatura tem: o anúncio, a carta enviada, o plano técnico, as perguntas ao cliente,
           a conversa (as mensagens do cliente que colaste e as respostas) e as notas. Se o acordo final não está na conversa
           — a oferta, o âmbito, as milestones —, cola-o aqui; pode ficar vazio.
         </p>

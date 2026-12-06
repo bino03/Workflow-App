@@ -92,7 +92,7 @@ try {
   await set({ status: 'waiting-text' });
   check('waiting-text: the button is enabled', await page.waitFor(`${headerButton('Continuar no Claude app')}?.disabled === false`));
   await page.evaluate(`${headerButton('Continuar no Claude app')}.click()`);
-  check('the modal opens with the session name', await page.waitFor(`!!${modal} && ${modal}.textContent.includes('Novo projeto · create')`));
+  check('the modal opens with the session name', await page.waitFor(`!!${modal} && ${modal}.textContent.includes('Novo projeto')`));
   check('it offers Esconder aqui and Manter aberto', await page.evaluate(`!!${modalButton('Esconder aqui')} && !!${modalButton('Manter aberto')}`));
   await page.evaluate(`${modalButton('Cancelar')}.click()`);
   await sleep(500);
@@ -124,6 +124,9 @@ try {
   // 5. Mostrar a conversa → PUT {display: open}; the feed, the banner, the permission decided in the app.
   await page.evaluate(`[...${notice}.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Mostrar a conversa').click()`);
   check('PUT /display open', await (async () => { for (let i = 0; i < 30 && sent.length < 2; i++) await sleep(100); return sent[1]?.[0] === 'PUT display' && sent[1][1].display === 'open'; })(), JSON.stringify(sent));
+  // Direção D (ADR 0048): só o que importa agora; a conversa toda abre-se na linha do tempo.
+  check('the banner is back, the full conversation folded', await page.waitFor(`!!${banner} && !${feed}`));
+  await page.evaluate(`document.querySelector('[data-show-all]').click()`);
   check('the conversation is back, with the banner', await page.waitFor(`!!${feed} && !!${banner} && ${banner}.textContent.includes('respondem-se lá')`));
   check('the message typed in the app is in the feed', await page.evaluate(`${feed}.textContent.includes('teste')`));
   check('the permission approved there says "no Claude app"', await page.evaluate(`[...${feed}.querySelectorAll('.feed-line')].some((l) => l.textContent.includes('Permitido') && l.textContent.includes('no Claude app') && l.textContent.includes('answers.txt'))`));

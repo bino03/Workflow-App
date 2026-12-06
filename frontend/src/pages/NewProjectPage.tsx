@@ -11,7 +11,8 @@ import { FieldError } from '@/components/common/FieldError';
 import { PageHeader as SharedPageHeader } from '@/components/common/PageHeader';
 import { Markdown } from '@/components/common/Markdown';
 import { ContinueInAppModal } from '@/components/guided/ContinueInAppModal';
-import { GuidedConversation, GuidedModeSelect, GuidedStatusTag } from '@/components/guided/GuidedConversation';
+import { FocusConversation } from '@/components/guided/FocusConversation';
+import { GuidedModeSelect, GuidedStatusTag } from '@/components/guided/GuidedConversation';
 import { ErrorHandler } from '@/errors/errorHandler';
 import { useConfirm } from '@/hooks/useConfirm';
 import { useGuidedAct } from '@/hooks/useGuidedAct';
@@ -21,7 +22,7 @@ import { continueInClaudeApp, removeGuided, resumeGuided, revealGuided, sendGuid
 import type { GuidedView } from '@/types/guided';
 
 /**
- * A descrição é texto livre para o Claude (vai para o brief que o `/create` lê): sem lista branca de caracteres,
+ * A descrição é texto livre para o Claude (vai para o brief da entrevista): sem lista branca de caracteres,
  * como uma mensagem; o backend aceita até 8000.
  */
 const briefSchema = z.object({ description: z.string().trim().min(1, 'Descreve a app que queres criar.').max(8000, 'Até 8000 caracteres.') });
@@ -30,10 +31,10 @@ type BriefValues = z.infer<typeof briefSchema>;
 /** O terminal escondido arranca com este tamanho; ao ser revelado, a grelha ajusta-o. */
 const RESUME_SIZE = { cols: 120, rows: 40 };
 /** O nome da sessão no Claude app: o mesmo que o backend escreve em `/remote-control <nome>` (ADR 0033). */
-const CLAUDE_APP_NAME = 'Novo projeto · create';
+const CLAUDE_APP_NAME = 'Novo projeto';
 
 /**
- * Onde o cabeçalho é desenhado: uma faixa a toda a largura, por cima da coluna de 760 px. O título e os
+ * Onde o cabeçalho é desenhado: uma faixa a toda a largura, por cima da coluna. O título e os
  * controlos dependem do estado de cada ecrã (formulário, sessão), por isso cada um envia o seu para lá.
  */
 const HeaderSlot = createContext<HTMLElement | null>(null);
@@ -65,39 +66,49 @@ function StartForm({ onStarted, onConflict }: { onStarted: (view: GuidedView) =>
   });
 
   return (
-    <form className="flex flex-col gap-4" onSubmit={(event) => void submit(event)} noValidate>
-      <PageHeader title="Descreve a app" />
-      <p className="text-text-2 text-[14px] leading-[21px] m-0">
-        O <span className="font-mono">/create</span> do Workflow faz a entrevista a partir daqui: o que a descrição não responder, ele pergunta.
-        As escolhas aparecem como cartões e as permissões como Permitir/Recusar — sem terminal.
+    <form className="mx-auto max-w-[680px] pt-[9vh] flex flex-col gap-5" onSubmit={(event) => void submit(event)} noValidate data-start-form>
+      <PageHeader title="Descrever a ideia" />
+      <span className="focus-up font-mono text-[12px] text-accent" aria-hidden>
+        01 →
+      </span>
+      <h2 className="focus-up m-0 text-[32px] leading-[38px] font-medium tracking-[-.02em] text-text-1 [animation-delay:60ms]">Conta-me a ideia.</h2>
+      <div className="focus-up flex flex-col gap-1 [animation-delay:120ms]">
+        <Controller
+          name="description"
+          control={form.control}
+          render={({ field }) => (
+            <Input.TextArea
+              {...field}
+              id="new-project-description"
+              aria-label="Descrição da app"
+              variant="borderless"
+              className="idea-input"
+              autoFocus
+              autoSize={{ minRows: 3, maxRows: 16 }}
+              maxLength={8000}
+              showCount
+              disabled={busy}
+              placeholder="Uma app para…"
+              onKeyDown={(event) => {
+                if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
+                  event.preventDefault();
+                  void submit();
+                }
+              }}
+            />
+          )}
+        />
+        <FieldError id="new-project-description-error" name="description" errors={form.formState.errors} />
+      </div>
+      <p className="focus-up m-0 text-text-3 text-[13px] leading-[20px] [animation-delay:180ms]">
+        O nome (provisório serve), que problema resolve, quem a usa, que papéis há, o mínimo que já te serve, as coisas principais e os
+        ecrãs mais importantes — o que souberes. O resto, pergunto eu.
       </p>
-      <Controller
-        name="description"
-        control={form.control}
-        render={({ field }) => (
-          <Input.TextArea
-            {...field}
-            id="new-project-description"
-            aria-label="Descrição da app"
-            autoFocus
-            autoSize={{ minRows: 8, maxRows: 20 }}
-            maxLength={8000}
-            showCount
-            disabled={busy}
-            placeholder="Descreve a app: o que faz, para quem, o que tem de ter…"
-          />
-        )}
-      />
-      <FieldError id="new-project-description-error" name="description" errors={form.formState.errors} />
-      <p className="text-text-3 text-[12.5px] leading-[18px] m-0">
-        Ajuda dizer: o nome (provisório serve) · que problema resolve e como se faz hoje · quem a usa, onde e como · que papéis há e o
-        que cada um pode fazer · o mínimo que já te serve · as “coisas” principais e como se relacionam · os dois ecrãs mais
-        importantes · se é só para ti ou um produto para vários.
-      </p>
-      <div className="flex justify-end">
-        <Button type="primary" htmlType="submit" loading={busy}>
+      <div className="focus-up flex items-center gap-3 [animation-delay:240ms]">
+        <Button type="primary" size="large" htmlType="submit" loading={busy}>
           Começar
         </Button>
+        <span className="text-[12.5px] text-text-3">ou Ctrl+Enter</span>
       </div>
     </form>
   );
@@ -160,12 +171,15 @@ function CreationSession({ id, onGone }: { id: string; onGone: () => void }) {
       break;
     case 'done':
       endPanel = view.result && (
-        <section className="card p-5 flex flex-col gap-4" aria-label="Projeto criado">
-          <div className="flex items-center gap-2">
-            <span className="state-icon is-run" aria-hidden />
-            <span className="text-[16px] leading-[24px] font-semibold">Projeto criado</span>
+        <section className="flex flex-col gap-4" aria-label="Projeto criado" data-created>
+          <div className="flex items-center gap-2 font-mono text-[12px] tracking-[.08em] text-success">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+              <path className="focus-check" d="M5 12.5l4.5 4.5L19 7.5" />
+            </svg>
+            PRONTO
           </div>
-          {view.result.projectPath && <div className="code-line">{view.result.projectPath}</div>}
+          <span className="text-[32px] leading-[38px] font-medium tracking-[-.02em] text-text-1">{view.result.projectName ?? 'Projeto criado'}</span>
+          {view.result.projectPath && <div className="font-mono text-[12px] text-text-3 break-all">{view.result.projectPath}</div>}
           {view.result.summary && <Markdown>{view.result.summary}</Markdown>}
           {view.result.openDecisions.length > 0 && (
             <div className="flex flex-col gap-1">
@@ -182,12 +196,10 @@ function CreationSession({ id, onGone }: { id: string; onGone: () => void }) {
               Próximo passo: <span className="font-mono text-text-1">{view.result.nextStep}</span>
             </div>
           )}
-          <div className="flex justify-end gap-2">
-            <Button disabled={busy} onClick={() => remove(true)}>
-              Fechar
-            </Button>
+          <div className="flex gap-2">
             <Button
               type="primary"
+              size="large"
               loading={busy}
               onClick={() =>
                 void act(async () => {
@@ -197,6 +209,9 @@ function CreationSession({ id, onGone }: { id: string; onGone: () => void }) {
               }
             >
               Abrir projeto
+            </Button>
+            <Button size="large" disabled={busy} onClick={() => remove(true)}>
+              Fechar
             </Button>
           </div>
         </section>
@@ -254,7 +269,7 @@ function CreationSession({ id, onGone }: { id: string; onGone: () => void }) {
           </>
         }
       />
-      <GuidedConversation
+      <FocusConversation
         view={view}
         entries={entries}
         busy={busy}
@@ -307,7 +322,7 @@ export function NewProjectPage() {
   return (
     <HeaderSlot.Provider value={headerSlot}>
       <div ref={setHeaderSlot} className="sticky top-0 z-20" />
-      <div className="mx-auto max-w-[760px] px-6 pt-5 pb-8">
+      <div className="mx-auto max-w-[1000px] px-6 pt-6 pb-10">
         {current === undefined ? (
           <div className="flex justify-center py-16">
             <Spin />

@@ -1403,3 +1403,30 @@ Guardar o verbatim importa: vários bullets são vagos, e o log preserva o que f
 - Testes: backend 739/739 (novos: `artifactSummary.test.ts`, e em `artifacts.test.ts` o canvas pela ferramenta Artifact com republicação parcial, pelo MCP, e o resumo de uma página); `artifacts-canvas.mjs` 20/20 com o canvas real das propostas da quota; `artifacts-viewer` 28/28, `artifacts-sidebar` 46/46 (o tipo já não fica só com `meta.json`), `artifacts-reports` 26/26 (o teste dos dias empatava dois relatórios escritos no mesmo instante: horas distintas agora). Capturas vistas.
 - Files: backend/src/artifacts/{artifactSummary.ts,artifactStore.ts,artifactIngest.ts,artifactView.routes.ts,artifacts.schemas.ts,projectReports.ts}, backend/test/{artifactSummary.test.ts,artifacts.test.ts,projectReports.test.ts}, frontend/src/components/artifacts/{ArtifactCanvas.tsx,ArtifactFrame.tsx,ArtifactViewer.tsx,ArtifactsGallery.tsx}, frontend/src/types/artifacts.ts, scripts/verify/{artifacts-canvas.mjs,artifacts-sidebar.mjs,artifacts-reports.mjs}, docs/adr/0047-…, docs/adr/README.md, docs/api.md, docs/database.md, docs/code-map.md, docs/commands.md, docs/features/artefactos-por-projeto.md
 - Pedido direto do dono (2026-12-06), sem item no ToDo.
+
+## 2026-12-06 — Novo projeto redesenhado: uma pergunta de cada vez
+
+- Quatro direções num canvas do claude.ai; o dono escolheu a D ([[../docs/adr/0048-novo-projeto-uma-pergunta-de-cada-vez]]).
+- Começar:
+  - "Conta-me a ideia.", sem nenhuma referência ao `/create` nem ao Workflow.
+  - O campo é grande, sobre uma linha que acende; Ctrl+Enter começa.
+- Conversa:
+  - Ao centro fica só o que o Claude acabou de dizer e o cartão do estado.
+  - A pergunta vem em letra grande; as teclas 1–9 escolhem e Enter responde. Escrever no "Outro" nunca escolhe nada.
+  - A linha do tempo à direita substitui o índice das mensagens; um clique abre a conversa toda e leva até ao passo.
+- Fim: "✓ PRONTO" com o visto a desenhar-se.
+- Animações só por CSS (entrar, subir, cascata, respirar, desenhar), anuladas com `prefers-reduced-motion`.
+- No Claude app a sessão passa a chamar-se `Novo projeto` (era "Novo projeto · create").
+- O modal "Criar projeto" da Upwork também deixou de falar no `/create`.
+- A Upwork mantém a conversa inteira.
+- Testes, tudo a passar:
+  - `new-project-focus.mjs` 33/33 (novo);
+  - `guided-claude-app.mjs` 29/29;
+  - `guided-index.mjs` 66/66, com a linha do tempo no Novo projeto;
+  - backend 739/739.
+- Files:
+  - `frontend/src/pages/NewProjectPage.tsx`, `frontend/src/components/guided/{FocusConversation,QuestionCard,GuidedConversation}.tsx`;
+  - `frontend/src/components/upwork/CreateProjectModal.tsx`, `frontend/src/index.css`;
+  - `backend/src/guided/guidedService.ts` e os testes `guided.routes` e `guidedService`;
+  - `scripts/verify/{new-project-focus,guided-claude-app,guided-index}.mjs`, docs.
+- Item original: "Eu queria criar um design completamente para o novo projeto, não tirando a funcionalidade. E podes remover referências tipo, ao / create workflow." → "podes implementar a D"

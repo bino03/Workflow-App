@@ -473,6 +473,57 @@
   .is-selected > .option-mark { border-color: var(--wfa-color-accent); background: var(--wfa-color-accent); }
   .is-selected > .option-mark::after { content: ''; width: 6px; height: 6px; border-radius: inherit; background: var(--wfa-color-on-accent); }
 
+  /* Novo projeto, direção D (uma pergunta de cada vez): a tecla de cada opção no lugar da marca. */
+  .option-key {
+    flex: none;
+    min-width: 22px;
+    height: 22px;
+    padding: 0 5px;
+    border: 1px solid var(--wfa-color-border-strong);
+    border-radius: var(--wfa-radius-sm);
+    font-family: var(--wfa-font-mono);
+    font-size: 11.5px;
+    line-height: 20px;
+    text-align: center;
+    color: var(--wfa-color-text-2);
+    transition: background var(--wfa-dur-fast) var(--wfa-ease-standard), color var(--wfa-dur-fast) var(--wfa-ease-standard);
+  }
+  .is-selected > .option-key { background: var(--wfa-color-accent); border-color: var(--wfa-color-accent); color: var(--wfa-color-on-accent); }
+  .question-focus .option-card { padding: 12px 14px; align-items: center; }
+  .question-focus .option-card .text-\[14px\] { font-size: 15px; }
+
+  /* A ideia no Novo projeto: letra grande sobre uma linha, que acende ao escrever. */
+  .idea-input.ant-input-textarea-affix-wrapper,
+  .idea-input textarea.ant-input {
+    padding: 6px 0 12px;
+    font-size: 19px;
+    line-height: 28px;
+    color: var(--wfa-color-text-1);
+  }
+  .idea-input {
+    border-bottom: 2px solid var(--wfa-color-border-strong) !important;
+    border-radius: 0 !important;
+    transition: border-color var(--wfa-dur-base) var(--wfa-ease-standard);
+  }
+  .idea-input:focus-within { border-bottom-color: var(--wfa-color-accent) !important; }
+  /* A linha é o indicador de foco: sem o contorno da caixa por cima. */
+  .idea-input,
+  .idea-input textarea:focus-visible { outline: none; box-shadow: none !important; }
+  .idea-input .ant-input-data-count { bottom: -24px; font-family: var(--wfa-font-mono); font-size: 11px; color: var(--wfa-color-text-3); }
+
+  /* As animações do Novo projeto: entrar da direita, subir, opções em cascata, respirar, a barra a avançar. */
+  .focus-enter { animation: wfa-focus-in var(--wfa-dur-slow, .45s) cubic-bezier(.2, .7, .2, 1) both; }
+  .focus-up { animation: wfa-focus-up .5s cubic-bezier(.2, .7, .2, 1) both; }
+  .focus-stagger > * { animation: wfa-focus-up .4s cubic-bezier(.2, .7, .2, 1) both; }
+  .focus-stagger > :nth-child(2) { animation-delay: 50ms; }
+  .focus-stagger > :nth-child(3) { animation-delay: 100ms; }
+  .focus-stagger > :nth-child(4) { animation-delay: 150ms; }
+  .focus-stagger > :nth-child(5) { animation-delay: 200ms; }
+  .focus-stagger > :nth-child(n + 6) { animation-delay: 250ms; }
+  .focus-breathe { animation: wfa-breathe 1.8s ease-in-out infinite; }
+  .focus-progress { transition: width .8s cubic-bezier(.2, .7, .2, 1); }
+  .focus-check { stroke-dasharray: 40; animation: wfa-draw .7s .15s ease-out both; }
+
   /* O esboço da opção em foco ou escolhida (AskUserQuestion com preview): caixas desenhadas com texto, sem quebrar linhas. */
   .option-preview {
     margin: 0;
@@ -764,6 +815,26 @@
   }
 }
 
+@keyframes wfa-focus-in {
+  from { opacity: 0; transform: translateX(24px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes wfa-focus-up {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes wfa-breathe {
+  0%, 100% { transform: scale(1); opacity: .7; }
+  50% { transform: scale(1.18); opacity: 1; }
+}
+
+@keyframes wfa-draw {
+  from { stroke-dashoffset: 40; }
+  to { stroke-dashoffset: 0; }
+}
+
 @keyframes wfa-spin {
   to {
     transform: rotate(360deg);
@@ -781,7 +852,8 @@
     scroll-behavior: auto !important;
   }
 
-  .state-icon.is-work {
+  .state-icon.is-work,
+  .focus-breathe {
     animation: none;
   }
 }

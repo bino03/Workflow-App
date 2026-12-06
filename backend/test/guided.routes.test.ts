@@ -171,7 +171,7 @@ describe('/api/guided', () => {
     }
     expect(response.statusCode).toBe(200);
     expect(response.json()).toMatchObject({ id: view.id, remote: true, display: 'hidden' });
-    expect(writes).toEqual(['\x1b[200~/remote-control Novo projeto · create\x1b[201~', '\r']);
+    expect(writes).toEqual(['\x1b[200~/remote-control Novo projeto\x1b[201~', '\r']);
 
     setEvent(view.id, 'Stop');
     expect((await remote('open')).json()).toMatchObject({ errorCode: 'GUIDED_005' });

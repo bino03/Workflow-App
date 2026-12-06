@@ -1,7 +1,7 @@
 // The message index and the conditional auto-scroll of a guided conversation.
 //
-// Part 1, on the two real pages of a throwaway instance (Upwork, where the scroll is a <section>, and Novo projeto,
-// where it is the <main>): ticks, hover panel, click jumps, scroll-spy, room for the rail. The conversation is
+// Part 1, on the two real pages of a throwaway instance (Upwork, where the scroll is a <section>; Novo projeto has the
+// timeline instead, ADR 0048): ticks, hover panel, click jumps, scroll-spy, room for the rail. The conversation is
 // simulated — the instance's claude has no login, so the scenario writes the .jsonl by hand. That claude exits at
 // once, so the session is `stopped` and the page stops polling: new entries cannot arrive there.
 // Part 2, on /_guided (dev only, a live fake conversation, scroll = the window): new entries while re-reading or at
@@ -200,10 +200,21 @@ try {
   const creation = (await page.api('POST', '/creations', { description: 'Uma app para as reservas do ginásio.' })).body;
   writeConversation(transcriptOf(creation.id));
   await page.navigate(`${instance.base}/new-project`);
-  check('Novo projeto: the conversation arrives', await page.waitFor(`document.body.innerText.includes('Pode ser Postgres local.')`, 20000));
+  // Direção D (ADR 0048): no lugar do índice, a linha do tempo — um passo por mensagem do dono; um clique abre a
+  // conversa toda e leva até ela.
+  const steps = `document.querySelectorAll('[data-timeline-step]')`;
+  check('Novo projeto: one timeline step per owner message, after the request', await page.waitFor(`${steps}.length === ${OWNER.length + 1}`, 20000), await page.evaluate(`[...${steps}].map((b) => b.textContent).join(' | ')`));
   await settled(creation.id);
-  await verifyIndex('Novo projeto', 'main', OWNER.at(-1));
-  check('Novo projeto: no room reserved (the 760 px column is far from the rail)', await page.evaluate(`!document.querySelector('.pr-10 > [role="log"]')`));
+  check('Novo projeto: the first step is the request', await page.evaluate(`${steps}[0].textContent.includes('O teu pedido')`));
+  check('Novo projeto: the others carry what the owner wrote', await page.evaluate(`${steps}[4].textContent.includes('Pode ser Postgres local.')`));
+  check('Novo projeto: no message index, the conversation folded', await page.evaluate(`!document.querySelector('.msg-index-rail') && !document.querySelector('[role="log"]')`));
+  await page.evaluate(`${steps}[1].click()`);
+  check('Novo projeto: a step opens the whole conversation', await page.waitFor(`!!document.querySelector('[role="log"]') && document.querySelector('[data-show-all]').getAttribute('aria-pressed') === 'true'`));
+  const stepId = await page.evaluate(`${steps}[1].dataset.timelineStep`);
+  const entryTop = `(() => { const r = document.querySelector('[data-entry-id=' + JSON.stringify(${q(stepId)}) + ']').getBoundingClientRect(); const m = document.querySelector('main').getBoundingClientRect(); return r.top >= m.top - 2 && r.top < m.top + 200; })()`;
+  check('Novo projeto: and scrolls to it', await page.waitFor(entryTop, 4000));
+  await page.evaluate(`document.querySelector('[data-show-all]').click()`);
+  check('Novo projeto: and folds back', await page.waitFor(`!document.querySelector('[role="log"]')`));
 
   // /_guided.
   await page.navigate(`${previewBase}/_guided`);
