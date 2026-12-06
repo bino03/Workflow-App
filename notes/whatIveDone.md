@@ -1378,3 +1378,12 @@ Guardar o verbatim importa: vários bullets são vagos, e o log preserva o que f
 - Testes: `keybindings.test.ts` 14/14; `artifacts-sidebar.mjs` 46/46 (no catálogo sem tecla, posta pela API como faz a página das Definições, `Alt+J` abre e fecha); `settings.mjs` 21/21; `tsc -b` e `eslint` do frontend limpos (o `tsc` do backend só tem o erro antigo de `test/auth.test.ts`, em `bugs.md`).
 - Files: backend/src/keybindings/catalog.ts, frontend/src/pages/TerminalsPage.tsx, frontend/src/components/terminals/TerminalSidebar.tsx, scripts/verify/artifacts-sidebar.mjs, docs/commands.md, docs/features/artefactos-por-projeto.md
 - Pedido direto do dono (2026-12-06), sem item no ToDo.
+
+## 2026-12-06 — Quota na barra de título: 5 estilos à escolha, dois anéis por omissão
+
+- Pedido do dono: trocar o texto `5h 42% ↻14:30 · sem 81% ↻seg` por algo mais visual e fácil de ler, com um painel ao passar o rato. Fiz 5 propostas num canvas (https://claude.ai/artifact/Gmy7s8AAMsgnZMFXRopRdg): dois anéis, anel duplo, barras com o ritmo, meio-mostrador, pílula. O dono gostou de todas e pediu as 5 nas Definições, com os **dois anéis por omissão**.
+- O tooltip passou a um `Popover` com o painel de cada estilo. O ritmo ("x% do tempo passou · acima do ritmo") e a projeção ("chega a 100% segunda às 14:42") saem só do % e da hora de reposição, porque as janelas têm duração fixa (5 h, 7 dias): não precisam de dados novos. As cores vêm dos tokens (`var(--wfa-…)`); a zona âmbar é o `warning` com `color-mix`.
+- A escolha fica no `localStorage` (`workflow-app.quota-style`), como o layout: é do dispositivo. Não fiz ADR novo, porque é uma preferência visual sem mudança de estrutura; o texto compacto do ADR 0036 deixa de existir. O `shortResetText` saiu de `usageLimits.ts` (já ninguém o usava), e o `QuotaCell` ganhou `key`.
+- Testes: `quota-styles.mjs` 43/43 (os 5 estilos na barra e no painel, a secção das Definições com pré-visualização, a escolha guardada); `sidebar-proposta-c.mjs` 32/32 (adaptado: já não há ↻ na barra); `accounts.mjs` 53/53; `tsc -b` e `eslint` limpos. Capturas vistas.
+- Files: frontend/src/components/usage/{TitleBarQuota.tsx,QuotaIndicators.tsx,quotaPace.ts,usageLimits.ts}, frontend/src/hooks/useQuotaStyle.ts, frontend/src/components/settings/{QuotaStyleSection.tsx,settingsSections.ts}, scripts/verify/{quota-styles.mjs,sidebar-proposta-c.mjs}, docs/database.md, docs/code-map.md, docs/commands.md
+- Pedido direto do dono (2026-12-06), sem item no ToDo.

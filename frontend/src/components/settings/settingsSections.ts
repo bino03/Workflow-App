@@ -1,6 +1,7 @@
 import type { ComponentType } from 'react';
 import { LayoutSection } from './LayoutSection';
 import { PasskeysSection } from './PasskeysSection';
+import { QuotaStyleSection } from './QuotaStyleSection';
 import { ShortcutsSection } from './ShortcutsSection';
 
 export type SettingsSection = { id: string; title: string; component: ComponentType };
@@ -11,6 +12,7 @@ export type SettingsSection = { id: string; title: string; component: ComponentT
  */
 export const SETTINGS_SECTIONS: SettingsSection[] = [
   { id: 'layout', title: 'Layout dos terminais', component: LayoutSection },
+  { id: 'quota', title: 'Quota na barra de título', component: QuotaStyleSection },
   { id: 'shortcuts', title: 'Atalhos', component: ShortcutsSection },
   { id: 'passkeys', title: 'Passkeys', component: PasskeysSection },
 ];

@@ -45,10 +45,9 @@ try {
   await page.navigate(`${instance.base}/terminals`);
 
   // Title bar quota, compact; none in the sidebar.
-  check('quota in the title bar', await page.waitFor(`/5h 42%/.test(document.querySelector('[data-quota="titlebar"]')?.innerText ?? '')`, 8000), await text(`document.querySelector('[data-quota="titlebar"]')`));
-  const quota = await text(`document.querySelector('[data-quota="titlebar"]')`);
-  check('weekly 81% in amber', /sem 81%/.test(quota) && (await page.evaluate(`[...document.querySelectorAll('[data-quota="titlebar"] .text-warning')].some((s) => s.textContent === '81%')`)), quota);
-  check('reset time shown (↻)', /↻\d{2}:\d{2}/.test(quota), quota);
+  const cellPct = (key) => `document.querySelector('[data-quota="titlebar"] [data-quota-cell="${key}"]')?.dataset.pct`;
+  check('quota in the title bar (default: two rings)', await page.waitFor(`${cellPct('fiveHour')} === '42'`, 8000), await text(`document.querySelector('[data-quota="titlebar"]')`));
+  check('weekly 81% in amber', await page.evaluate(`[...document.querySelectorAll('[data-quota="titlebar"] .text-warning')].some((s) => s.textContent === '81%')`));
   check('quota sits right before the user menu', await page.evaluate(`document.querySelector('[data-quota="titlebar"]').nextElementSibling?.getAttribute('aria-label') === 'Menu de utilizador'`));
   check('no quota in the sidebar any more', !(await page.evaluate(`!!document.querySelector('aside [data-quota]')`)));
 

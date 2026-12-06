@@ -1,52 +1,45 @@
-import { Tooltip } from 'antd';
-import { readQuota, resetText, shortResetText } from '@/components/usage/usageLimits';
+import { Popover } from 'antd';
+import { QuotaDetails, QuotaGlance } from '@/components/usage/QuotaIndicators';
+import { readQuota } from '@/components/usage/usageLimits';
 import { useAccounts } from '@/hooks/useAccounts';
+import { useQuotaStyle } from '@/hooks/useQuotaStyle';
 import { useUsage } from '@/hooks/useUsage';
 
-const SHORT_LABEL: Record<string, string> = { 'Janela de 5 h': '5h', Semanal: 'sem' };
-
 /**
- * A quota da conta ativa na barra de título, antes do utilizador (proposta C do canvas, ADR 0036):
- * `5h 42% ↻14:30 · sem 81% ↻seg`, em mono. Vem da status line dos terminais (ADR 0012), por isso só se atualiza
- * quando algum terminal recebe uma resposta. Um valor velho fica a cinzento e o tooltip diz há quanto tempo.
+ * A quota da conta ativa na barra de título, antes do utilizador. A forma escolhe-se nas Definições (5 estilos do
+ * canvas de 2026-12-06; por omissão os dois anéis); ao passar o rato abre o painel com o detalhe. Vem da status line
+ * dos terminais (ADR 0012), por isso só se atualiza quando algum terminal recebe uma resposta. Um valor velho fica a
+ * cinzento e o painel diz há quanto tempo foi lido.
  */
 export function TitleBarQuota() {
   const { usage, now } = useUsage();
   const { view, active } = useAccounts();
+  const [style] = useQuotaStyle();
   const { empty, staleAgo, cells } = readQuota(usage, now);
   const accountLabel = (view?.accounts.length ?? 0) > 1 ? active?.label : undefined;
+  const footer = [accountLabel && `conta ${accountLabel}`, staleAgo ? `lida ${staleAgo}` : 'atualizada'].filter(Boolean).join(' · ');
 
-  const detail = empty
-    ? 'A quota aparece depois da primeira resposta num terminal.'
-    : [
-        ...cells.map((cell) => `${cell.label}: ${cell.pct === null ? '—' : `${cell.pct}%`} · ${cell.window ? resetText(cell.window.resetsAt, now) : 'já repôs'}`),
-        ...(staleAgo ? [`Lida ${staleAgo}`] : []),
-      ].join('\n');
+  const content = empty ? (
+    <span className="text-[12.5px] text-text-2">A quota aparece depois da primeira resposta num terminal.</span>
+  ) : (
+    <QuotaDetails style={style} cells={cells} stale={staleAgo !== null} now={now} footer={footer} />
+  );
 
   return (
-    <Tooltip title={<span className="whitespace-pre-line">{detail}</span>} placement="bottomRight" mouseEnterDelay={0.3}>
+    <Popover content={content} placement="bottomRight" mouseEnterDelay={0.2} arrow={false}>
       <div
-        className="flex items-center gap-3 px-3 border-l border-border font-mono text-[11px] text-text-3 cursor-default"
+        className="flex items-center gap-3 px-3 border-l border-border text-text-3 cursor-default hover:bg-surface-2"
         data-quota="titlebar"
+        data-quota-style={style}
         aria-label="Quota da conta"
       >
         {accountLabel && (
-          <span className="max-w-[120px] truncate font-sans text-[12px] text-text-2" data-quota-account>
+          <span className="max-w-[120px] truncate text-[12px] text-text-2" data-quota-account>
             {accountLabel}
           </span>
         )}
-        {empty ? (
-          <span>quota —</span>
-        ) : (
-          cells.map((cell) => (
-            <span key={cell.label} className="whitespace-nowrap">
-              {SHORT_LABEL[cell.label] ?? cell.short}{' '}
-              <span className={cell.warn ? 'text-warning' : staleAgo ? 'text-text-3' : 'text-text-1'}>{cell.pct === null ? '—' : `${cell.pct}%`}</span>
-              {cell.window && <span className="text-[var(--wfa-neutral-600)]"> ↻{shortResetText(cell.window.resetsAt, now)}</span>}
-            </span>
-          ))
-        )}
+        {empty ? <span className="font-mono text-[11px]">quota —</span> : <QuotaGlance style={style} cells={cells} stale={staleAgo !== null} />}
       </div>
-    </Tooltip>
+    </Popover>
   );
 }

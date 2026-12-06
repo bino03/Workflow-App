@@ -11,12 +11,6 @@ export function resetText(resetsAt: string, now: number): string {
   return date.toDateString() === today.toDateString() ? `repõe às ${hhmm(date)}` : `repõe ${WEEKDAYS[date.getDay()]}, ${hhmm(date)}`;
 }
 
-/** A versão curta, para a barra de título (proposta C do ADR 0036): "14:30" hoje · "seg" noutro dia. */
-export function shortResetText(resetsAt: string, now: number): string {
-  const date = new Date(resetsAt);
-  return date.toDateString() === new Date(now).toDateString() ? hhmm(date) : WEEKDAYS[date.getDay()]!.slice(0, 3);
-}
-
 const WARN_PCT = 80;
 /** Mais velho do que isto, o valor passa a cinzento com "há X min": sem atividade não há atualizações. */
 const STALE_MS = 10 * 60_000;
@@ -29,7 +23,7 @@ function agoText(fetchedAt: string, now: number): string {
   return `há ${days} ${days === 1 ? 'dia' : 'dias'}`;
 }
 
-export type QuotaCell = { label: string; short: string; window: UsageWindow | null; pct: number | null; warn: boolean };
+export type QuotaCell = { key: 'fiveHour' | 'weekly'; label: string; short: string; window: UsageWindow | null; pct: number | null; warn: boolean };
 
 export type QuotaReading = {
   /** A status line ainda não viu nenhuma resposta desta conta. */
@@ -44,8 +38,8 @@ export function readQuota(usage: UsageView | null, now: number): QuotaReading {
   const fetchedAt = usage?.fetchedAt ?? null;
   const stale = fetchedAt !== null && now - Date.parse(fetchedAt) > STALE_MS;
   const rows = [
-    { label: 'Janela de 5 h', short: '5 h', window: usage?.fiveHour ?? null },
-    { label: 'Semanal', short: 'Semana', window: usage?.weekly ?? null },
+    { key: 'fiveHour' as const, label: 'Janela de 5 h', short: '5 h', window: usage?.fiveHour ?? null },
+    { key: 'weekly' as const, label: 'Semanal', short: 'Semana', window: usage?.weekly ?? null },
   ];
   const cells = rows.map((row) => {
     // Depois da hora de reposição, o valor guardado já não diz nada: "—".
