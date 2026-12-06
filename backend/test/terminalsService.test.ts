@@ -65,6 +65,7 @@ describe('TerminalsService', () => {
       settingsPath?: string;
       importSettingsPath?: string;
       isTrustedFolder?: (cwd: string, configDir: string | undefined) => Promise<boolean>;
+      appDataDir?: { path: string; trust: (configDir: string | undefined) => Promise<boolean> };
       accounts?: TerminalAccounts;
     } = {},
   ) {
@@ -478,6 +479,37 @@ describe('TerminalsService', () => {
       const launches = claude.launches.length;
       await expectAppError(() => build({ importSettingsPath: importSettings, isTrustedFolder: onlyProject }).reopen(view.id, size), 'TERMINAL_008');
       expect(claude.launches.length).toBe(launches);
+    });
+
+    it('an untrusted --add-dir inside DATA_DIR is trusted by the app, in that account, and the launch goes on (ADR 0049)', async () => {
+      const dataRoot = join(base, 'data');
+      const trustedNow = new Set<string>([project]);
+      const asked: (string | undefined)[] = [];
+      const appDataDir = {
+        path: dataRoot,
+        trust: (configDir: string | undefined) => {
+          asked.push(configDir);
+          trustedNow.add(importDir);
+          return Promise.resolve(true);
+        },
+      };
+      const view = await build({ importSettingsPath: importSettings, isTrustedFolder: (cwd) => Promise.resolve(trustedNow.has(cwd)), appDataDir }).createImport(importOf());
+      expect(asked).toEqual([undefined]); // the primary account
+      expect(claude.launches.at(-1)?.args).toContain(importDir);
+      expect(view.id).toBeTruthy();
+    });
+
+    it('DATA_DIR that cannot be trusted, or a folder outside it, is still TERMINAL_008 — the owner\'s folders are his call', async () => {
+      const dataRoot = join(base, 'data');
+      const onlyProject = (cwd: string) => Promise.resolve(cwd === project);
+      const refuse = { path: dataRoot, trust: () => Promise.resolve(false) };
+      await expectAppError(() => build({ importSettingsPath: importSettings, isTrustedFolder: onlyProject, appDataDir: refuse }).createImport(importOf()), 'TERMINAL_008');
+
+      const asked: string[] = [];
+      const elsewhere = { path: join(base, 'other-data'), trust: () => (asked.push('x'), Promise.resolve(true)) };
+      await expectAppError(() => build({ importSettingsPath: importSettings, isTrustedFolder: onlyProject, appDataDir: elsewhere }).createImport(importOf()), 'TERMINAL_008');
+      expect(asked).toEqual([]); // not inside it: never written
+      expect(claude.launches).toEqual([]);
     });
   });
 

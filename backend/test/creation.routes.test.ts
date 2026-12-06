@@ -92,18 +92,27 @@ describe('/api/creations', () => {
     expect((await app.inject({ method: 'GET', url: '/api/creations/current', headers: { cookie } })).json()).toMatchObject({ id: view.id });
   });
 
-  it('the data folder not trusted → 409 TERMINAL_008, nothing launched (its --add-dir dialog would wait forever)', async () => {
+  it('the data folder not trusted → the app trusts it in the account, and the creation starts (ADR 0049)', async () => {
     writeTrust(workflow);
+    const response = await create('ginásio');
+    expect(response.statusCode).toBe(201);
+    const projects = JSON.parse(readFileSync(claudeJsonPath(claudeConfig), 'utf8')).projects;
+    expect(projects[dataDir.replace(/\\/g, '/')]).toEqual({ hasTrustDialogAccepted: true });
+    expect(projects[workflow.replace(/\\/g, '/')]).toEqual({ hasTrustDialogAccepted: true }); // the rest kept
+  });
+
+  it("the Workflow (the owner's folder) not trusted → still 409 TERMINAL_007, never written", async () => {
+    writeTrust(dataDir);
     try {
       const launches = claude.launches.length;
       const response = await create('ginásio');
       expect(response.statusCode).toBe(409);
-      expect(response.json()).toMatchObject({ errorCode: 'TERMINAL_008' });
+      expect(response.json()).toMatchObject({ errorCode: 'TERMINAL_007' });
       expect(claude.launches.length).toBe(launches);
+      expect(Object.keys(JSON.parse(readFileSync(claudeJsonPath(claudeConfig), 'utf8')).projects)).toEqual([dataDir.replace(/\\/g, '/')]);
     } finally {
       writeTrust(workflow, dataDir);
     }
-    expect((await create('ginásio')).statusCode).toBe(201);
   });
 
   it('a second creation while one is open → 409 CREATE_001', async () => {

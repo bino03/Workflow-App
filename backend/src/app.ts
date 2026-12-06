@@ -44,7 +44,7 @@ import { type PreviewNotifier, PreviewService, type PreviewServiceDeps } from '.
 import { TailscaleCli } from './preview/tailscale.js';
 import { ProjectsService } from './projects/projectsService.js';
 import { ClaudeSessions } from './sessions/claudeSessions.js';
-import { isTrustedFolder } from './sessions/claudeTrust.js';
+import { isTrustedFolder, trustFolder } from './sessions/claudeTrust.js';
 import { projectInfoRoutes } from './projectInfo/projectInfo.routes.js';
 import { DeployTrigger } from './projectInfo/deployTrigger.js';
 import { ProjectGit } from './projectInfo/projectGit.js';
@@ -236,6 +236,8 @@ export async function buildApp({
     guidedSettingsPath: writeGuidedFiles(config.dataDir, config.terminals.allowedRoots, config.workflowPath),
     // The trust is per account: an extra one reads its own .claude.json (ADR 0027).
     isTrustedFolder: (cwd, configDir) => isTrustedFolder(cwd, configDir ?? config.terminals.claudeConfigDir),
+    // DATA_DIR is the app's own folder: trusted by the app itself, in each account, when a session needs it (ADR 0049).
+    appDataDir: { path: config.dataDir, trust: (configDir) => trustFolder(config.dataDir, configDir ?? config.terminals.claudeConfigDir) },
     accounts: accountsService,
     previews: previewService,
   });

@@ -1430,3 +1430,27 @@ Guardar o verbatim importa: vários bullets são vagos, e o log preserva o que f
   - `backend/src/guided/guidedService.ts` e os testes `guided.routes` e `guidedService`;
   - `scripts/verify/{new-project-focus,guided-claude-app,guided-index}.mjs`, docs.
 - Item original: "Eu queria criar um design completamente para o novo projeto, não tirando a funcionalidade. E podes remover referências tipo, ao / create workflow." → "podes implementar a D"
+
+## 2026-12-06 — A app confia na sua pasta de dados: o `TERMINAL_008` deixa de aparecer ao criar um projeto
+
+- O Novo projeto dava sempre "A pasta de dados da app (DATA_DIR…) ainda não é de confiança".
+- A causa: o `~/.workflow-app` nunca tinha sido aceite em nenhuma das contas. Nem a principal nem a Secundária o
+  tinham no `.claude.json`, e o passo manual teria de se repetir em cada conta nova.
+- O dono escolheu "Automático" ([[../docs/adr/0049-a-app-confia-na-propria-pasta-de-dados]]):
+  - `trustFolder` escreve só a entrada do `DATA_DIR` no `.claude.json` da conta, com o resto intacto.
+  - A escrita passa por um ficheiro temporário que depois substitui o original.
+  - Nunca cria nem estraga o ficheiro.
+  - O `assertTrusted` usa-a para uma `--add-dir` dentro do `DATA_DIR`.
+  - As pastas do dono continuam a dar `TERMINAL_007`/`TERMINAL_008`.
+- Verificado com o `claude` real (`scripts/add-dir-trust-check.ts`, sem enviar mensagens):
+  - uma pasta de controlo abre "Adding a new directory";
+  - `DATA_DIR/guided/…` arranca sem diálogo;
+  - o `~/.claude.json` ficou igual ao backup, com a entrada nova a mais.
+  - A Secundária também ficou com a pasta de dados confiada, mas o Workflow ainda não é de confiança lá (`TERMINAL_007`
+    se criares um projeto nessa conta).
+- Testes: backend 746/746, lint limpo.
+- Files:
+  - `backend/src/sessions/claudeTrust.ts`, `backend/src/terminals/terminalsService.ts`, `backend/src/app.ts`;
+  - `backend/src/common/errors.ts`, `backend/src/telegram/botMessages.ts`, `frontend/src/errors/errorMessages.ts`;
+  - `backend/test/{claudeTrust,terminalsService,creation.routes}.test.ts`, `backend/scripts/add-dir-trust-check.ts`, docs.
+- Item original: "Sempre que tento criar um novo projeto, dentro da minha aplicação aparece isto. […] Quero que me ajudes a corrigir isto para nunca mais acontecer isto." → "Automático"

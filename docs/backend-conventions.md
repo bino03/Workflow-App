@@ -171,7 +171,8 @@ por passkey). Uma rota nova esquecida fica protegida, não aberta.
   "Adding a new directory … This session hasn't worked here before", com "No, exit" por omissão. Num
   terminal escondido (importação, sessão guiada) ninguém o vê, e a sessão fica presa em "a trabalhar". Por
   isso o `assertTrusted` verifica também as `addDirs` → `TERMINAL_008`. O `DATA_DIR` (`~/.workflow-app`)
-  confia-se uma vez por conta: `claude` nessa pasta e aceitar. Um spike que use uma pasta de dados
+  confia-o a própria app, na conta do terminal, quando falta (`trustFolder`, ADR 0049); as outras pastas
+  continuam a ser do dono. Um spike que use uma pasta de dados
   temporária tem de responder a **todos** os diálogos que aparecerem no ecrã, não só ao primeiro.
 - **O `PATH` do serviço não é o do utilizador.** Se o backend correr como serviço/tarefa agendada no
   desktop de casa, o `PATH` (e o `HOME`/`USERPROFILE`, logo o `~/.claude` com o login) pode ser outro — o

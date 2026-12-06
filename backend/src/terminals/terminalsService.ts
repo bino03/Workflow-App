@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { isAbsolute, relative, resolve as resolvePath } from 'node:path';
 import { AppError } from '../common/errors.js';
 import type { TerminalPreview } from '../preview/previewService.js';
 import { resolveAllowedPath } from '../folders/cwdPolicy.js';
@@ -144,6 +145,11 @@ export type TerminalsServiceDeps = {
    * Omitted → never trusted.
    */
   isTrustedFolder?: (cwd: string, configDir: string | undefined) => Promise<boolean>;
+  /**
+   * The app's own data folder (DATA_DIR) and how to trust it in an account (`trustFolder`, ADR 0049). An --add-dir
+   * folder inside it is trusted on the spot instead of refused with TERMINAL_008. Omitted → refused, as before.
+   */
+  appDataDir?: { path: string; trust: (configDir: string | undefined) => Promise<boolean> };
   /** The Claude accounts (ADR 0027). Omitted → every terminal runs in the primary, as before. */
   accounts?: TerminalAccounts;
   /** The previews (ADR 0018); omitted when TAILSCALE_BIN is not set — every terminal shows `preview: null`. */
@@ -152,6 +158,13 @@ export type TerminalsServiceDeps = {
   sessionState?: { activity(terminalId: string): TerminalActivity; agents(terminalId: string): TerminalAgent[]; clear(terminalId: string): void };
   now?: () => Date;
 };
+
+/** Whether `path` is `folder` or under it (case-insensitive on Windows, where the file system is). */
+function isInside(folder: string, path: string): boolean {
+  const fold = (p: string) => (process.platform === 'win32' ? p.toLowerCase() : p);
+  const rel = relative(fold(resolvePath(folder)), fold(resolvePath(path)));
+  return rel === '' || (!rel.startsWith('..') && !isAbsolute(rel));
+}
 
 const normalizeLabel = (label: string | null | undefined) => (label?.trim() ? label.trim() : null);
 
@@ -586,7 +599,13 @@ export class TerminalsService {
   private async assertTrusted(cwd: string, configDir: string | undefined, addDirs: readonly string[] = []): Promise<void> {
     const trusted = (folder: string) => this.deps.isTrustedFolder?.(folder, configDir) ?? Promise.resolve(false);
     if (!(await trusted(cwd))) throw new AppError('TERMINAL_007');
-    for (const dir of addDirs) if (!(await trusted(dir))) throw new AppError('TERMINAL_008');
+    for (const dir of addDirs) {
+      if (await trusted(dir)) continue;
+      // The app's own folder is the app's to trust (ADR 0049): written once per account, then checked again.
+      const own = this.deps.appDataDir;
+      if (own && isInside(own.path, dir) && (await own.trust(configDir)) && (await trusted(dir))) continue;
+      throw new AppError('TERMINAL_008');
+    }
   }
 
   private activeAccount(): AccountId {
