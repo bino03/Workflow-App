@@ -1370,3 +1370,11 @@ Guardar o verbatim importa: vários bullets são vagos, e o log preserva o que f
 - Testes: `artifacts-reports.mjs` ganhou o caso dos dias (relatórios com o mtime de ontem e de há 3 dias), 26/26; `artifacts-sidebar.mjs` 39/39; `tsc -b` e `eslint` limpos.
 - Files: frontend/src/components/artifacts/{artifactDays.ts,ArtifactsGallery.tsx}, scripts/verify/artifacts-reports.mjs, docs/{code-map,commands}.md, docs/features/artefactos-por-projeto.md
 - Pedido direto do dono (2026-12-06), sem item no ToDo.
+
+## 2026-12-06 — Artefactos: o atalho `toggleArtifacts`, sem tecla
+
+- Pedido do dono: poder pôr um atalho para os artefactos, mas só nas Definições, para o pôr mais tarde. Ação nova `toggleArtifacts` ("Abrir / fechar os artefactos do projeto", grupo Projetos) no catálogo do backend, com `default: null`. Na página dos Terminais faz o mesmo que o botão da lateral; com tecla, o título do botão mostra-a e a barra de estado também.
+- O backend reiniciou com a gravação (`tsx watch`): confirmei antes, pelo log, que a app na 7400 não tinha terminais abertos.
+- Testes: `keybindings.test.ts` 14/14; `artifacts-sidebar.mjs` 46/46 (no catálogo sem tecla, posta pela API como faz a página das Definições, `Alt+J` abre e fecha); `settings.mjs` 21/21; `tsc -b` e `eslint` do frontend limpos (o `tsc` do backend só tem o erro antigo de `test/auth.test.ts`, em `bugs.md`).
+- Files: backend/src/keybindings/catalog.ts, frontend/src/pages/TerminalsPage.tsx, frontend/src/components/terminals/TerminalSidebar.tsx, scripts/verify/artifacts-sidebar.mjs, docs/commands.md, docs/features/artefactos-por-projeto.md
+- Pedido direto do dono (2026-12-06), sem item no ToDo.

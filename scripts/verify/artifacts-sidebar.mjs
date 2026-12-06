@@ -165,6 +165,24 @@ try {
   check('the copy folder goes', await (async () => { for (let i = 0; i < 20 && existsSync(copy); i++) await sleep(100); return !existsSync(copy); })());
   check('the button counts 1', await page.waitFor(`${count} === '1'`, 3000));
 
+  // ── The shortcut: in the catalogue, no key by default; bound in Definições → Atalhos, it toggles the gallery ──
+  const action = (await page.api('GET', '/keybindings')).body?.actions?.find((a) => a.id === 'toggleArtifacts');
+  check('"toggleArtifacts" is in the catalogue, unbound by default', !!action && action.binding === null && action.default === null, JSON.stringify(action));
+  check('…and the sidebar button names no key', !(await page.evaluate(`${toggle}.title`)).includes('('));
+  const bound = await page.api('PUT', '/keybindings/toggleArtifacts', { binding: { modifier: 'alt', code: 'KeyJ' } });
+  check('bind it to Alt+J (as the Settings page does)', bound.status === 200);
+  await page.evaluate(`location.reload()`);
+  await sleep(500);
+  await page.waitFor(`!!document.querySelector('button[data-project-switcher]')`, 15000);
+  check('Alfa again', await openProject(page, ALFA));
+  check('the button names the key', await page.waitFor(`${toggle}?.title.includes('(Alt+J)')`, 5000), await page.evaluate(`${toggle}?.title`));
+  await page.evaluate(`document.activeElement?.blur()`);
+  await page.key('KeyJ', 'j', 1);
+  check('Alt+J opens the gallery', await page.waitFor(`!!${gallery}`, 3000));
+  await page.key('KeyJ', 'j', 1);
+  check('Alt+J again closes it', await page.waitFor(`!${gallery} && (${gridShown})`, 3000));
+  await page.api('DELETE', '/keybindings/toggleArtifacts');
+
   await sleep(300);
   check('no console errors', page.errors.length === 0, page.errors.join(' | '));
 } catch (error) {

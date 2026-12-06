@@ -52,6 +52,7 @@ const STATUS_HINTS = [
   { id: 'splitToggle', label: 'dividir' },
   { id: 'projectSwitch', label: 'projeto' },
   { id: 'toggleTasks', label: 'tarefas' },
+  { id: 'toggleArtifacts', label: 'artefactos' },
 ];
 const FONT_DELTA_LIMITS = { min: -4, max: 16 };
 
@@ -216,6 +217,9 @@ export function TerminalsPage() {
   const newTerminalHint = newTerminalBinding ? formatBinding(newTerminalBinding) : null;
   const tasksBinding = keybindingsView?.actions.find((a) => a.id === 'toggleTasks')?.binding ?? null;
   const tasksHint = tasksBinding ? formatBinding(tasksBinding) : null;
+  // Sem bind por omissão: só existe se o dono a puser nas Definições → Atalhos.
+  const artifactsBinding = keybindingsView?.actions.find((a) => a.id === 'toggleArtifacts')?.binding ?? null;
+  const artifactsHint = artifactsBinding ? formatBinding(artifactsBinding) : null;
   const closeBinding = keybindingsView?.actions.find((a) => a.id === 'closeTerminal')?.binding ?? null;
   const closeLabel = closeBinding ? `Fechar o terminal (${formatBinding(closeBinding)})` : 'Fechar o terminal';
 
@@ -847,6 +851,9 @@ export function TerminalsPage() {
       case 'toggleTasks':
         if (activeProject) toggleTasksOpen();
         return true;
+      case 'toggleArtifacts':
+        if (activeProject) toggleArtifacts();
+        return true;
       case 'projectNext':
       case 'projectPrev':
         stepProject(actionId === 'projectNext' ? 1 : -1);
@@ -983,6 +990,7 @@ export function TerminalsPage() {
       onRevealAppRun={(terminalId) => void navigate(location.pathname, { state: { focusTerminalId: terminalId } })}
       artifacts={{ count: projectArtifacts?.length ?? null, unseen: artifactsSeen.unseen, open: shownGallery || !!shownArtifact }}
       onToggleArtifacts={toggleArtifacts}
+      artifactsHint={artifactsHint}
     />
   );
 

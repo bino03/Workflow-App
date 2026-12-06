@@ -286,7 +286,9 @@ partilhado, segurança — na dúvida, `opus`) · `sonnet` (o desenho está fech
   (`ArtifactsGallery.tsx`), cartões com filtros Todos / Publicados / Relatórios, no lugar da grelha (que fica
   `hidden`). Um cartão abre o visualizador; o voltar dele ("Artefactos", ou `Esc`) regressa à galeria, e a galeria
   volta aos terminais ("Terminais", `Esc`, ou o mesmo botão). O menu de cada cartão ("⋯" ou clique direito) é o de
-  antes. O "visto" fica no `localStorage` ([[../database]]). Sem atalho de teclado por agora.
+  antes. O "visto" fica no `localStorage` ([[../database]]). O atalho é a ação `toggleArtifacts` ("Abrir / fechar os
+  artefactos do projeto"), **sem tecla por omissão**, por pedido do dono: fica nas Definições → Atalhos para a pôr
+  quando quiser. Com tecla, o botão mostra-a no título e a barra de estado também.
 - **2026-12-06 — A galeria por dia** (pedido do dono): os cartões agrupam-se pelo dia do `updatedAt` (hora local),
   mais recentes primeiro, cada dia com um título — "Hoje", "Ontem", ou "quinta, 3 dez" (com o ano, se for outro) —
   e a contagem ("2 artefactos"). No cartão fica só a hora. Um filtro que deixa um dia vazio não mostra esse dia.

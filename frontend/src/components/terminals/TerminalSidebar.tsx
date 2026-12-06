@@ -71,6 +71,8 @@ type TerminalSidebarProps = {
    */
   artifacts: { count: number | null; unseen: number; open: boolean };
   onToggleArtifacts: () => void;
+  /** A combinação do `toggleArtifacts`, ou `null` sem bind (é o normal: não tem bind por omissão). */
+  artifactsHint: string | null;
 };
 
 const COUNT_LABELS: Record<TerminalStatus, string> = { running: 'a correr', exited: 'terminados', stopped: 'parados' };
@@ -177,7 +179,7 @@ export function TerminalSidebar(props: TerminalSidebarProps) {
               aria-pressed={props.artifacts.open}
               data-artifacts-toggle
               aria-label={`Artefactos do projeto: ${props.artifacts.count ?? 0}${props.artifacts.unseen ? `, ${props.artifacts.unseen} novos` : ''}`}
-              title={`Artefactos do projeto${props.artifacts.unseen ? ` · ${props.artifacts.unseen} novos` : ''}`}
+              title={`Artefactos do projeto${props.artifactsHint ? ` (${props.artifactsHint})` : ''}${props.artifacts.unseen ? ` · ${props.artifacts.unseen} novos` : ''}`}
               onClick={props.onToggleArtifacts}
               className={`relative h-[22px] flex-none flex items-center gap-1.5 px-1.5 rounded-md border font-mono text-[11px] cursor-pointer ${
                 props.artifacts.open ? 'bg-accent-subtle border-accent-border text-text-1' : 'bg-transparent border-border-strong text-text-2 hover:text-text-1'
