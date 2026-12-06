@@ -27,7 +27,8 @@ const PROMPT =
 const PROMPT_2 = 'Agora muda o texto do <h1> desse artefacto para "TESTE wfa v2" e republica o mesmo artefacto. Não faças mais nada.';
 
 const screen = (id) => `(document.querySelector('[data-terminal-pane="${id}"] .xterm-rows')?.innerText ?? '')`;
-const rows = `[...document.querySelectorAll('[data-artifact-item]')].map((e) => ({ id: e.dataset.artifactItem, text: e.textContent }))`;
+// The project's list as the app reads it (the gallery shows the same, in cards — artifacts-sidebar.mjs proves the UI).
+const listOf = async (path) => ((await page.api('GET', `/artifacts?projectPath=${encodeURIComponent(path)}`)).body ?? []).map((a) => ({ id: a.id, text: a.title }));
 
 async function focusTerminal(id) {
   await page.evaluate(`document.querySelector('[data-terminal-pane="${id}"] .xterm-helper-textarea').focus()`);
@@ -85,9 +86,9 @@ try {
     }
     return null;
   }
-  const shownAt = await until(async () => (await page.evaluate(rows)).some((r) => r.text.includes('TESTE wfa')), sent);
+  const shownAt = await until(async () => (await listOf(ALFA)).some((r) => r.text.includes('TESTE wfa')), sent);
   check('the published artifact shows in Alfa\'s ARTEFACTOS', shownAt !== null, `${approvals} approvals, ${shownAt ? Math.round((shownAt - sent) / 1000) : '-'} s after the prompt`);
-  const row = (await page.evaluate(rows)).find((r) => r.text.includes('TESTE wfa'));
+  const row = (await listOf(ALFA)).find((r) => r.text.includes('TESTE wfa'));
   const copy = row ? join(instance.dataDir, 'artifacts', row.id) : null;
   if (copy) {
     const meta = JSON.parse(readFileSync(join(copy, 'meta.json'), 'utf8'));
@@ -110,14 +111,14 @@ try {
     const v2At = await until(() => existsSync(page2) && readFileSync(page2, 'utf8').includes('v2'), Date.now());
     const sources = [...readFileSync(join(instance.runDir, 'backend.log'), 'utf8').matchAll(/"source":"(\w+)"[^\n]*artifacts: copy saved/g)].map((m) => m[1]);
     check('the republication reaches the copy (the page now says v2)', v2At !== null, `tools seen: ${sources.join(', ')}`);
-    check('…still one row for it, title kept', (await page.evaluate(rows)).filter((r) => r.text.includes('TESTE wfa')).length === 1);
+    check('…still one row for it, title kept', (await listOf(ALFA)).filter((r) => r.text.includes('TESTE wfa')).length === 1);
     const log2 = readFileSync(join(instance.runDir, 'backend.log'), 'utf8');
     check('no refused publication in the log', !log2.includes('publication not copied'), log2.split('\n').filter((l) => l.includes('publication not copied')).join(' | ').slice(0, 400));
   }
 
   if (beta.status === 201) {
     check('open Beta', await openProject(page, BETA));
-    check('Beta does not list it', await page.waitFor(`!![...document.querySelectorAll('[data-sidebar-group="artifacts"]')].length && ![...document.querySelectorAll('[data-artifact-item]')].some((e) => e.textContent.includes('TESTE wfa'))`, 5000));
+    check('Beta does not list it', !(await listOf(BETA)).some((r) => r.text.includes('TESTE wfa')));
     await openProject(page, ALFA);
   }
 

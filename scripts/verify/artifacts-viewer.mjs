@@ -93,7 +93,8 @@ try {
 
   hookRecord(record());
   hookRecord(record({ artifactId: TYPED, title: 'Deck de um tipo', typed: true, path: null, files: {}, url: 'https://claude.ai/artifact/VerifyView2' }));
-  check('both rows show', await page.waitFor(`!!${row(ART)} && !!${row(TYPED)}`, 5000));
+  await page.evaluate(`document.querySelector('[data-artifacts-toggle]').click()`);
+  check('both cards show in the gallery', await page.waitFor(`!!${row(ART)} && !!${row(TYPED)}`, 5000));
 
   // ── Open: the viewer replaces the grid, the iframe is sandboxed without allow-same-origin ──
   await page.evaluate(`${row(ART)}.click()`);
@@ -101,7 +102,7 @@ try {
   check('the grid is hidden, not unmounted', await page.evaluate(`!!window.__pane && window.__pane.isConnected && window.__pane.offsetParent === null`));
   const sandbox = await page.evaluate(`${frame}.getAttribute('sandbox')`);
   check('iframe sandbox: scripts, no allow-same-origin', sandbox.includes('allow-scripts') && !sandbox.includes('allow-same-origin'), sandbox);
-  check('the row is marked open', await page.evaluate(`${row(ART)}.getAttribute('aria-current') === 'true'`));
+  check('the sidebar button stays pressed', await page.evaluate(`document.querySelector('[data-artifacts-toggle]').getAttribute('aria-pressed') === 'true'`));
   check('the src is a token link outside /api', /^\/artifact-view\/[A-Za-z0-9_-]{43}\/index\.html$/.test(new URL(await page.evaluate(`${frame}.src`)).pathname));
 
   // ── Inside: the script ran, the CSS loaded, the API gave nothing ──
@@ -116,17 +117,21 @@ try {
   check('…and no-referrer', apiResult.ref === 'no-referrer');
   check('the browser saw the same headers', viewResponse?.headers?.['content-security-policy']?.startsWith('sandbox') ?? false);
 
-  // ── Back: "Terminais" shows the grid with the same terminal element ──
+  // ── Back: "Artefactos" goes to the gallery; its "Terminais" shows the grid with the same terminal element ──
   await page.evaluate(`document.querySelector('[data-artifact-back]').click()`);
-  check('"Terminais" closes the viewer', await page.waitFor(`!${viewer(ART)}`, 3000));
+  check('"Artefactos" closes the viewer, back to the gallery', await page.waitFor(`!${viewer(ART)} && !!document.querySelector('[data-artifacts-gallery]')`, 3000));
+  await page.evaluate(`document.querySelector('[data-artifacts-close]').click()`);
+  await page.waitFor(`!document.querySelector('[data-artifacts-gallery]')`, 3000);
   check('the same terminal pane is back (not remade)', await page.evaluate(`window.__pane === ${pane} && window.__pane.offsetParent !== null`));
 
-  // ── Esc outside the iframe also goes back ──
+  // ── Esc outside the iframe also goes back (to the gallery) ──
+  await page.evaluate(`document.querySelector('[data-artifacts-toggle]').click()`);
+  await page.waitFor(`!!${row(ART)}`, 3000);
   await page.evaluate(`${row(ART)}.click()`);
   await page.waitFor(`!!${viewer(ART)}`, 3000);
   await page.evaluate(`document.activeElement?.blur()`);
   await page.key('Escape', 'Escape', 0, 27);
-  check('Esc closes the viewer', await page.waitFor(`!${viewer(ART)}`, 3000));
+  check('Esc closes the viewer, back to the gallery', await page.waitFor(`!${viewer(ART)} && !!${row(TYPED)}`, 3000));
 
   // ── A typed artifact: only the link ──
   await page.evaluate(`${row(TYPED)}.click()`);
@@ -138,6 +143,8 @@ try {
   check('the API refuses a view link for it (ARTIFACT_002)', typedView.status === 409 && typedView.body?.errorCode === 'ARTIFACT_002');
 
   // ── A republication reloads the open viewer ──
+  await page.evaluate(`document.querySelector('[data-artifact-back]').click()`);
+  await page.waitFor(`!!${row(ART)}`, 3000);
   await page.evaluate(`window.__framed = ''; ${row(ART)}.click()`);
   check('reopened: v1 in the frame', await page.waitFor(`!!${frame} && (${framed}).includes('v1')`, 5000));
   const firstSrc = await page.evaluate(`${frame}.src`);

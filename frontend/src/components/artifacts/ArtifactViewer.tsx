@@ -15,7 +15,7 @@ type ArtifactViewerProps = {
   projectPath: string;
   artifact: ArtifactView;
   now: number;
-  /** Volta à grelha dos terminais (botão "Terminais" ou `Esc` fora do iframe). */
+  /** Volta à galeria dos artefactos (botão "Artefactos" ou `Esc` fora do iframe). */
   onClose: () => void;
 };
 
@@ -54,8 +54,8 @@ export function ArtifactViewer({ projectPath, artifact, now, onClose }: Artifact
   return (
     <section aria-label={`Artefacto: ${artifact.title}`} data-artifact-viewer={artifact.id} className="flex-1 min-h-0 flex flex-col bg-bg">
       <div className="h-[var(--wfa-header-height)] flex-none flex items-center gap-2 px-[var(--wfa-page-gutter)] bg-surface-1 border-b border-border">
-        <Button size="small" icon={<ArrowLeftOutlined />} onClick={onClose} title="Voltar aos terminais (Esc)" data-artifact-back>
-          Terminais
+        <Button size="small" icon={<ArrowLeftOutlined />} onClick={onClose} title="Voltar aos artefactos (Esc)" data-artifact-back>
+          Artefactos
         </Button>
         <span className="flex-1 min-w-0 truncate text-[13px] font-semibold text-text-1" title={artifact.title}>
           {artifact.title}

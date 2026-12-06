@@ -56,6 +56,8 @@ try {
   terminalId = created.body?.id;
   check('a terminal in Alfa (its saved cwd is the project)', created.status === 201);
   check('open Alfa', await openProject(page, ALFA));
+  await page.evaluate(`document.querySelector('[data-artifacts-toggle]').click()`);
+  check('the gallery opens from the sidebar button', await page.waitFor(`!!document.querySelector('[data-artifacts-gallery]')`, 3000));
   await page.evaluate(`window.addEventListener('message', (e) => { if (e.data && e.data.wfaVerify) window.__framed = e.data.wfaVerify; }); true`);
   documents = 0;
 

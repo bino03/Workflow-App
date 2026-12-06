@@ -279,6 +279,14 @@ partilhado, segurança — na dúvida, `opus`) · `sonnet` (o desenho está fech
 - **2026-12-05 — Apagar relatórios** ([[../adr/0046-apagar-relatorios-do-projeto|ADR 0046]], com o dono, antes da Fase 3):
   um relatório também se apaga na app, e isso apaga o ficheiro de `artifacts/` (confirmação; só um `.html`/`.md` do
   primeiro nível). `DELETE /api/artifacts/report?projectPath=&name=`. Apagar no claude.ai continua de fora.
+- **2026-12-06 — Galeria em vez do grupo da lateral** (com o dono, depois de ver 8 propostas num canvas do claude.ai; a
+  escolhida foi a "F · botão na lateral", mas a ocupar a área dos terminais). A §4.4 descrevia um grupo ARTEFACTOS na
+  lista da lateral; o dono não gostou de o ver misturado com os terminais e os ramos. Agora: um botão na linha do
+  projeto (ao lado das tarefas) com a contagem e um ponto quando há artefactos novos; clicar abre a **galeria**
+  (`ArtifactsGallery.tsx`), cartões com filtros Todos / Publicados / Relatórios, no lugar da grelha (que fica
+  `hidden`). Um cartão abre o visualizador; o voltar dele ("Artefactos", ou `Esc`) regressa à galeria, e a galeria
+  volta aos terminais ("Terminais", `Esc`, ou o mesmo botão). O menu de cada cartão ("⋯" ou clique direito) é o de
+  antes. O "visto" fica no `localStorage` ([[../database]]). Sem atalho de teclado por agora.
 
 ## Relacionado
 

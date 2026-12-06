@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import {
   CheckSquareOutlined,
+  ContainerOutlined,
   DownOutlined,
   HistoryOutlined,
   MenuFoldOutlined,
@@ -12,8 +13,6 @@ import {
 } from '@ant-design/icons';
 import { Button, Tooltip, type MenuProps } from 'antd';
 import { AccountPicker } from '@/components/accounts/AccountPicker';
-import { ArtifactsGroup } from '@/components/artifacts/ArtifactsGroup';
-import type { ArtifactView } from '@/types/artifacts';
 import { AccountTag } from '@/components/accounts/AccountTag';
 import { AppRunControl } from './AppRunControl';
 import type { SavedSession } from '@/types/session';
@@ -66,13 +65,12 @@ type TerminalSidebarProps = {
   tasksHint: string | null;
   /** "Ver terminal" das ações rápidas da app: o terminal do `/run` passa à grelha; a página mostra-o. */
   onRevealAppRun: (terminalId: string) => void;
-  /** Muda quando a lista de artefactos do projeto ativo muda (canal de eventos, ADR 0044). */
-  artifactsRefreshKey: string;
-  /** O artefacto aberto no visualizador (realçado na lista), ou `null`. */
-  openArtifactId: string | null;
-  onOpenArtifact: (artifact: ArtifactView) => void;
-  /** A lista de ARTEFACTOS acabada de ler: o visualizador segue as republicações e fecha se o seu sair. */
-  onArtifactsListChange: (path: string, artifacts: ArtifactView[]) => void;
+  /**
+   * Os artefactos do projeto ativo (ADR 0044): o botão da linha do projeto abre e fecha a galeria, que ocupa a área
+   * dos terminais. `count` é `null` antes da primeira leitura; `unseen` acende o ponto.
+   */
+  artifacts: { count: number | null; unseen: number; open: boolean };
+  onToggleArtifacts: () => void;
 };
 
 const COUNT_LABELS: Record<TerminalStatus, string> = { running: 'a correr', exited: 'terminados', stopped: 'parados' };
@@ -173,6 +171,25 @@ export function TerminalSidebar(props: TerminalSidebarProps) {
               {props.tasks.open}/{props.tasks.total}
             </button>
           )}
+          {project && (
+            <button
+              type="button"
+              aria-pressed={props.artifacts.open}
+              data-artifacts-toggle
+              aria-label={`Artefactos do projeto: ${props.artifacts.count ?? 0}${props.artifacts.unseen ? `, ${props.artifacts.unseen} novos` : ''}`}
+              title={`Artefactos do projeto${props.artifacts.unseen ? ` · ${props.artifacts.unseen} novos` : ''}`}
+              onClick={props.onToggleArtifacts}
+              className={`relative h-[22px] flex-none flex items-center gap-1.5 px-1.5 rounded-md border font-mono text-[11px] cursor-pointer ${
+                props.artifacts.open ? 'bg-accent-subtle border-accent-border text-text-1' : 'bg-transparent border-border-strong text-text-2 hover:text-text-1'
+              }`}
+            >
+              <ContainerOutlined style={{ fontSize: 12 }} />
+              {props.artifacts.count ?? '–'}
+              {props.artifacts.unseen > 0 && (
+                <span data-artifacts-unseen className="absolute -top-1 -right-1 w-2 h-2 rounded-full bg-accent border-2 border-solid border-surface-1" aria-hidden />
+              )}
+            </button>
+          )}
         </div>
         {project && (
           <div className="flex items-center gap-0.5">
@@ -263,17 +280,6 @@ export function TerminalSidebar(props: TerminalSidebarProps) {
               );
             })}
           </SidebarGroup>
-        )}
-        {project && (
-          <ArtifactsGroup
-            key={project.path}
-            path={project.path}
-            refreshKey={props.artifactsRefreshKey}
-            now={props.now}
-            openId={props.openArtifactId}
-            onOpen={props.onOpenArtifact}
-            onListChange={props.onArtifactsListChange}
-          />
         )}
         {project && <BranchesGroup path={project.path} refreshKey={terminals.map((t) => t.branch ?? '').join(',')} />}
         {project && (

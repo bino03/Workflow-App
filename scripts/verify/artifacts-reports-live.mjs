@@ -24,6 +24,8 @@ const PROMPT_2 = 'Agora edita artifacts/relatorio.md e muda o título para "# Re
 
 const screen = (id) => `(document.querySelector('[data-terminal-pane="${id}"] .xterm-rows')?.innerText ?? '')`;
 const ROW = `document.querySelector('[data-artifact-item="report:relatorio.md"]')`;
+const TOGGLE = `document.querySelector('[data-artifacts-toggle]')`;
+const DOT = `${TOGGLE}?.querySelector('[data-artifacts-unseen]')`;
 const markdown = `document.querySelector('[data-artifact-markdown]')`;
 
 async function focusTerminal(id) {
@@ -86,18 +88,24 @@ try {
   }
 
   documents = 0;
-  const shownIn = await ask(PROMPT, `!!${ROW}`);
-  check('the report written by Claude shows in ARTEFACTOS, no reload', shownIn !== null && documents === 0, `${approvals} approvals, ${shownIn === null ? '-' : Math.round(shownIn / 1000)} s after the prompt`);
+  const shownIn = await ask(PROMPT, `${TOGGLE}?.textContent.trim() === '1' && !!${DOT}`);
+  check('the report written by Claude reaches the artifacts button (1 + dot), no reload', shownIn !== null && documents === 0, `${approvals} approvals, ${shownIn === null ? '-' : Math.round(shownIn / 1000)} s after the prompt`);
   check('the file is in Alfa/artifacts/', existsSync(join(ALFA, 'artifacts', 'relatorio.md')));
+  await page.evaluate(`${TOGGLE}.click()`);
+  await page.waitFor(`!!${ROW}`, 5000);
   await page.evaluate(`${ROW}.click()`);
   check('it opens formatted', await page.waitFor(`${markdown}?.querySelector('h1')?.textContent === 'Relatório de teste wfa' && ${markdown}.querySelectorAll('li').length >= 2`, 5000));
 
-  // To write to the Claude, back to the terminals (the viewer hides them); the row's tooltip (with the size) moves when the hook sees it.
+  // To write to the Claude, back to the terminals (viewer → gallery → grid); the dot lights when the hook sees the edit.
   await page.evaluate(`document.querySelector('[data-artifact-back]').click()`);
-  const before = await page.evaluate(`${ROW}.title`);
+  await page.waitFor(`!!document.querySelector('[data-artifacts-close]')`, 3000);
+  await page.evaluate(`document.querySelector('[data-artifacts-close]').click()`);
+  await page.waitFor(`!${DOT}`, 3000);
   const v2In = await ask(PROMPT_2, () => readFileSync(join(ALFA, 'artifacts', 'relatorio.md'), 'utf8').includes('v2'));
   check('Claude edited the report', v2In !== null, `${v2In === null ? '-' : Math.round(v2In / 1000)} s`);
-  check('the row followed without a reload', (await page.waitFor(`${ROW}.title !== ${JSON.stringify(before)}`, 5000)) && documents === 0);
+  check('the button lit again without a reload', (await page.waitFor(`!!${DOT}`, 5000)) && documents === 0);
+  await page.evaluate(`${TOGGLE}.click()`);
+  await page.waitFor(`!!${ROW}`, 5000);
   await page.evaluate(`${ROW}.click()`);
   check('it opens with the new version', await page.waitFor(`${markdown}?.querySelector('h1')?.textContent === 'Relatório de teste wfa v2'`, 5000));
 
