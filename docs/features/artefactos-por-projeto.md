@@ -292,6 +292,10 @@ partilhado, segurança — na dúvida, `opus`) · `sonnet` (o desenho está fech
 - **2026-12-06 — A galeria por dia** (pedido do dono): os cartões agrupam-se pelo dia do `updatedAt` (hora local),
   mais recentes primeiro, cada dia com um título — "Hoje", "Ontem", ou "quinta, 3 dez" (com o ano, se for outro) —
   e a contagem ("2 artefactos"). No cartão fica só a hora. Um filtro que deixa um dia vazio não mostra esse dia.
+- **2026-12-06 — Canvas dentro da app e resumo** ([[../adr/0047-canvas-dentro-da-app-e-resumo-dos-artefactos]]):
+  o dono quer ver tudo na app. Os ficheiros de um tipo passam a copiar-se; um canvas do tipo Design vê-se quadro a quadro
+  (`ArtifactCanvas.tsx`, cada `.dc.html` num iframe sem scripts). Todos os artefactos têm um resumo lido do conteúdo, no
+  cartão e no topo do visualizador. Os outros tipos continuam só com o link.
 
 ## Relacionado
 

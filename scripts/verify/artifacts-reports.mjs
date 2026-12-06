@@ -120,9 +120,11 @@ try {
 
   // ── The gallery groups by day, with each day's count (the report's date is its file's mtime) ──
   const daysAgo = (n) => { const d = new Date(); d.setDate(d.getDate() - n); d.setHours(12, 0, 0, 0); return d; };
+  const minutesAgo = (n) => new Date(Date.now() - n * 60_000);
   for (const [name, ago] of [['hoje-a.md', 0], ['hoje-b.md', 0], ['ontem.md', 1], ['antigo.md', 3]]) {
     writeFileSync(join(reports, name), `# ${name}`);
-    if (ago > 0) utimesSync(join(reports, name), daysAgo(ago), daysAgo(ago));
+    const when = ago > 0 ? daysAgo(ago) : minutesAgo(name === 'hoje-a.md' ? 2 : 1);
+    utimesSync(join(reports, name), when, when);
   }
   touch();
   const days = `[...document.querySelectorAll('[data-artifact-day]')].map((s) => s.dataset.artifactDay + ' | ' + s.querySelector('[data-artifact-day-count]').textContent + ' | ' + [...s.querySelectorAll('[data-artifact-item]')].map((e) => e.dataset.artifactItem).join(','))`;

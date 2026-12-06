@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Markdown } from '@/components/common/Markdown';
+import { ArtifactCanvas } from './ArtifactCanvas';
 import { ErrorHandler } from '@/errors/errorHandler';
 import { getArtifactViewUrl, getReportText } from '@/services/artifactsService';
 import type { ArtifactView } from '@/types/artifacts';
@@ -19,7 +20,8 @@ type ArtifactFrameProps = {
 
 /**
  * O conteúdo de um artefacto: uma página (cópia de um publicado ou relatório `.html`) num iframe isolado, servida por
- * um link com token (`/artifact-view/<token>/…`); um relatório `.md` com o `Markdown` da app.
+ * um link com token (`/artifact-view/<token>/…`); um relatório `.md` com o `Markdown` da app; um canvas quadro a quadro
+ * (`ArtifactCanvas`, ADR 0047).
  */
 export function ArtifactFrame({ projectPath, artifact, reloadKey }: ArtifactFrameProps) {
   const [loaded, setLoaded] = useState<{ key: string; url?: string; text?: string } | null>(null);
@@ -54,5 +56,6 @@ export function ArtifactFrame({ projectPath, artifact, reloadKey }: ArtifactFram
       </div>
     );
   }
+  if (artifact.canvas && loaded.url) return <ArtifactCanvas indexUrl={loaded.url} title={artifact.title} />;
   return <iframe key={loaded.url} src={loaded.url} title={artifact.title} sandbox={SANDBOX} data-artifact-frame className="flex-1 min-h-0 w-full border-0" />;
 }

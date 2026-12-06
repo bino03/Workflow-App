@@ -22,7 +22,7 @@ type ArtifactViewerProps = {
 /**
  * Um artefacto na área principal dos Terminais (ADR 0044): a grelha fica montada por baixo (`hidden`), por isso voltar
  * não refaz os terminais. Um relatório `.md` vê-se com o `Markdown` da app (Fase 3). Um artefacto de um tipo do
- * claude.ai não tem cópia para ver: só o link. Apagar é a cópia de um publicado, ou o ficheiro de um relatório (ADR 0046).
+ * claude.ai só se vê aqui se for um canvas (ADR 0047): os outros têm só o link. Apagar é a cópia de um publicado, ou o ficheiro de um relatório (ADR 0046).
  */
 export function ArtifactViewer({ projectPath, artifact, now, onClose }: ArtifactViewerProps) {
   const [reloadKey, setReloadKey] = useState(0);
@@ -61,7 +61,7 @@ export function ArtifactViewer({ projectPath, artifact, now, onClose }: Artifact
           {artifact.title}
         </span>
         <span className="flex-none font-mono text-[10.5px] text-text-3">
-          {artifact.kind === 'report' ? `artifacts/${artifact.name ?? ''}` : artifact.format.toUpperCase()} · {shortSessionDate(artifact.updatedAt, now)}
+          {artifact.kind === 'report' ? `artifacts/${artifact.name ?? ''}` : artifact.canvas ? 'CANVAS' : artifact.format.toUpperCase()} · {shortSessionDate(artifact.updatedAt, now)}
         </span>
         {artifact.viewable && (
           <Button size="small" type="text" icon={<ReloadOutlined />} onClick={() => setReloadKey((key) => key + 1)} title="Recarregar" aria-label="Recarregar" />
@@ -73,6 +73,11 @@ export function ArtifactViewer({ projectPath, artifact, now, onClose }: Artifact
         )}
         <Button size="small" type="text" danger icon={<DeleteOutlined />} onClick={askDelete} title={deleteLabel(artifact)} aria-label={deleteLabel(artifact)} />
       </div>
+      {artifact.summary && (
+        <p className="m-0 flex-none px-[var(--wfa-page-gutter)] py-2 bg-surface-1 border-b border-border text-[12.5px] leading-[18px] text-text-2" data-artifact-summary>
+          {artifact.summary}
+        </p>
+      )}
       {artifact.viewable ? (
         <ArtifactFrame projectPath={projectPath} artifact={artifact} reloadKey={`${artifact.updatedAt}:${reloadKey}`} />
       ) : (

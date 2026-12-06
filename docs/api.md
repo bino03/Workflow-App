@@ -69,7 +69,7 @@ próprio Fastify (JSON mal formado, content-type errado → `COMMON_001`) e as r
 | `TASK_002` | 409 | O projeto já tem 200 tarefas ([[adr/0037-tarefas-por-projeto]]) |
 | `TASK_003` | 409 | Repor ("Desfazer") com um `id` que já existe |
 | `ARTIFACT_001` | 404 | O artefacto (a cópia local) já não existe ([[adr/0044-artefactos-por-projeto]]) |
-| `ARTIFACT_002` | 409 | O artefacto vem de um tipo do claude.ai: não há cópia para ver na app, só o link |
+| `ARTIFACT_002` | 409 | O artefacto vem de um tipo do claude.ai que não é um canvas: não há nada para ver na app, só o link |
 | `ARTIFACT_003` | 404 | O relatório não está (ou não pode estar) no primeiro nível de `<projeto>/artifacts/`: nome com separadores, `..`, escondido, outro formato, link, pasta, ou o `.md` com mais de 2 MB ([[adr/0046-apagar-relatorios-do-projeto]]) |
 | `APPRUN_001` | 409 | Correr um projeto cuja app já está a correr (ou a arrancar, ou a parar) |
 | `APPRUN_002` | 422 | O projeto não tem `.claude/skills/run/SKILL.md` **e** `.claude/skills/stop/SKILL.md` |
@@ -466,12 +466,12 @@ spec [[features/artefactos-por-projeto]], [[database]] → "Artefacto publicado"
 | GET | `/api/artifacts/report` | query `projectPath`, `name` | O texto de um relatório `.md` (`text/plain`, até 2 MB, `no-store`) | `COMMON_001` · `FOLDER_001` · `ARTIFACT_003` |
 | DELETE | `/api/artifacts/report` | query `projectPath`, `name` | `204`. **Apaga o ficheiro** `<projeto>/artifacts/<name>` (um `.html`/`.md` do primeiro nível, regular; nada recursivo — [[adr/0046-apagar-relatorios-do-projeto]]) e manda o evento `artifacts` | `COMMON_001` · `FOLDER_001` · `ARTIFACT_003` |
 | DELETE | `/api/artifacts/:artifactId` | `artifactId` UUID | `204`. Apaga **só a cópia** local; o claude.ai nunca é tocado | `COMMON_001` · `ARTIFACT_001` |
-| POST | `/api/artifacts/view` | `{kind: 'published', artifactId}` ou `{kind: 'report', projectPath, name}` | `{url}` = `/artifact-view/<token>/<página>`, relativo à origem da app. O token: 32 bytes, só em memória (morre num reinício), um artefacto, 12 h, no máximo 200 vivos | `COMMON_001` · `ARTIFACT_001` · `ARTIFACT_002` (de um tipo, sem cópia para ver) · `FOLDER_001` · `ARTIFACT_003` (relatório) |
+| POST | `/api/artifacts/view` | `{kind: 'published', artifactId}` ou `{kind: 'report', projectPath, name}` | `{url}` = `/artifact-view/<token>/<página>`, relativo à origem da app; num canvas, `<página>` = `project/canvas.json` e os quadros são irmãos dele ([[adr/0047-canvas-dentro-da-app-e-resumo-dos-artefactos]]). O token: 32 bytes, só em memória (morre num reinício), um artefacto, 12 h, no máximo 200 vivos | `COMMON_001` · `ARTIFACT_001` · `ARTIFACT_002` (de um tipo que não é um canvas) · `FOLDER_001` · `ARTIFACT_003` (relatório) |
 | GET | `/artifact-view/:token/*` | **sem sessão**: o token é a permissão | Publicado: um ficheiro **listado** no `meta.json` desse artefacto (sem caminho = a página). Relatório: um ficheiro regular dentro de `<projeto>/artifacts/` (subpastas incluídas, para o css/imagens do relatório; `realpath` contido). Sempre com `Content-Security-Policy: sandbox allow-scripts allow-popups allow-forms allow-modals allow-downloads`, `Referrer-Policy: no-referrer`, `X-Content-Type-Options: nosniff`, `Cache-Control: no-store` | Qualquer outra coisa (token desconhecido, expirado ou mal formado, `..`, ficheiro não listado, pasta, outro artefacto) → `404` em texto "Not found" com os mesmos cabeçalhos, nunca JSON nem a SPA (`artifactViewHeaders.ts`, também no not-found global) |
 
-`ArtifactView` = `{id, kind: 'published' | 'report', title, format: 'html' | 'md', viewable, url: string | null,
-name: string | null, sizeBytes, updatedAt: ISO}` (`backend/src/artifacts/artifacts.schemas.ts`, espelho em
-`frontend/src/types/artifacts.ts`). `viewable: false` = só "Abrir no claude.ai" (um artefacto feito a partir de um tipo).
+`ArtifactView` = `{id, kind: 'published' | 'report', title, format: 'html' | 'md', viewable, canvas, summary: string | null,
+url: string | null, name: string | null, sizeBytes, updatedAt: ISO}` (`backend/src/artifacts/artifacts.schemas.ts`, espelho em
+`frontend/src/types/artifacts.ts`). `viewable: false` = só "Abrir no claude.ai" (um artefacto feito a partir de um tipo que não é um canvas). `canvas: true` = uma cópia com `project/canvas.json`, vista quadro a quadro. `summary` = uma linha sobre o que tem, lida do conteúdo (ADR 0047): a `description` do autor, senão o título e o primeiro parágrafo, ou os quadros do canvas.
 Um relatório tem `id` = `report:<name>`, `url: null`, `title` = o nome sem extensão. A lista muda sozinha quando o hook vê um
 `Write`/`Edit` em `<cwd>/artifacts/` (`artifacts-touch.json` → evento `artifacts`). Em dev, o Vite encaminha
 `/artifact-view` para a 7400 como `/api`.

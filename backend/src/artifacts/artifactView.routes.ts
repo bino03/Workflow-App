@@ -4,7 +4,7 @@ import type { FastifyInstance } from 'fastify';
 import { AppError } from '../common/errors.js';
 import { resolveAllowedPath } from '../folders/cwdPolicy.js';
 import { parseWith } from '../common/validation.js';
-import { ARTIFACTS_DIR, type ArtifactStore, safePublishedPath } from './artifactStore.js';
+import { ARTIFACTS_DIR, type ArtifactStore, CANVAS_INDEX, isCanvas, safePublishedPath } from './artifactStore.js';
 import { viewRequestSchema } from './artifacts.schemas.js';
 import { ARTIFACT_VIEW_PREFIX, VIEW_HEADERS, viewNotFound as notFound } from './artifactViewHeaders.js';
 import type { ArtifactViewTokens, ViewTarget } from './artifactViewTokens.js';
@@ -77,9 +77,11 @@ export async function artifactViewRoutes(app: FastifyInstance, { artifactStore, 
     }
     const meta = artifactStore.readMeta(target.artifactId.toLowerCase());
     if (!meta) throw new AppError('ARTIFACT_001');
-    if (!meta.viewable || !meta.page) throw new AppError('ARTIFACT_002');
+    // A canvas (ADR 0047): the link points at its index; the boards are its siblings under `project/`.
+    const page = meta.viewable && meta.page ? meta.page : isCanvas(meta) ? CANVAS_INDEX : null;
+    if (!page) throw new AppError('ARTIFACT_002');
     const token = tokens.issue({ kind: 'published', artifactId: meta.artifactId });
-    return { url: `${ARTIFACT_VIEW_PREFIX}/${token}/${encodePath(meta.page)}` };
+    return { url: `${ARTIFACT_VIEW_PREFIX}/${token}/${encodePath(page)}` };
   });
 
   // Without them, these two would fall to the SPA's index.html (a navigation with no dot in it).

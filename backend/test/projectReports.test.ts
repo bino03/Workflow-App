@@ -45,8 +45,8 @@ afterEach(() => removeDir(base));
 describe('projectReports (ADR 0044 phase 3)', () => {
   it('lists the .html/.md of the first level only, newest first, as ArtifactView', () => {
     expect(listReports(project)).toEqual([
-      { id: 'report:painel.html', kind: 'report', title: 'painel', format: 'html', viewable: true, url: null, name: 'painel.html', sizeBytes: readFileSync(join(reports, 'painel.html')).length, updatedAt: '2026-12-02T10:00:00.000Z' },
-      { id: 'report:relatorio.md', kind: 'report', title: 'relatorio', format: 'md', viewable: true, url: null, name: 'relatorio.md', sizeBytes: readFileSync(join(reports, 'relatorio.md')).length, updatedAt: '2026-12-01T10:00:00.000Z' },
+      { id: 'report:painel.html', kind: 'report', title: 'painel', format: 'html', viewable: true, canvas: false, summary: 'Painel', url: null, name: 'painel.html', sizeBytes: readFileSync(join(reports, 'painel.html')).length, updatedAt: '2026-12-02T10:00:00.000Z' },
+      { id: 'report:relatorio.md', kind: 'report', title: 'relatorio', format: 'md', viewable: true, canvas: false, summary: 'Olá', url: null, name: 'relatorio.md', sizeBytes: readFileSync(join(reports, 'relatorio.md')).length, updatedAt: '2026-12-01T10:00:00.000Z' },
     ]);
   });
 

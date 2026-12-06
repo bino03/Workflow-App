@@ -118,7 +118,8 @@ try {
   await timed(() => hookRecord(record({ artifactId: ART2, title: 'Deck de teste', typed: true, url: 'https://claude.ai/artifact/VerifyOnly2' })), `!!${card(ART2)}`);
   check('newest first: the typed one first', JSON.stringify(await page.evaluate(cards)) === JSON.stringify([ART2, ART1]));
   check('the typed one says "só no claude.ai"', (await page.evaluate(`${card(ART2)}.title`)).includes('só no claude.ai'));
-  check('only meta.json for the typed one', !existsSync(join(instance.dataDir, 'artifacts', ART2, 'files')));
+  // ADR 0047: a type's files are copied too, but only a canvas is seen from them.
+  check('the typed one is not viewable (not a canvas)', await page.api('GET', `/artifacts?projectPath=${encodeURIComponent(ALFA)}`).then((r) => r.body.some((a) => a.id === ART2 && !a.viewable && !a.canvas)));
   check('filters: Publicados 2, Relatórios 0', await page.evaluate(`(() => { const t = [...${gallery}.querySelectorAll('.filter-chip')].map((b) => b.textContent.replace(/\\s+/g, ' ').trim()); return t.join('|') === 'Todos 2|Publicados 2|Relatórios 0'; })()`));
 
   // ── A card opens the viewer; its back goes to the gallery; Esc there goes to the terminals ──

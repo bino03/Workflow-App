@@ -1,7 +1,8 @@
 import { randomBytes } from 'node:crypto';
-import { copyFileSync, existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { closeSync, copyFileSync, existsSync, lstatSync, mkdirSync, openSync, readFileSync, readSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, dirname, isAbsolute, join, posix, relative, resolve, sep } from 'node:path';
 import { AppError } from '../common/errors.js';
+import { SUMMARY_READ_BYTES, summarizeCanvas, summarizeHtml } from './artifactSummary.js';
 import { ARTIFACT_LIMITS, type ArtifactMeta, type ArtifactView, artifactMetaSchema, type HookRecord } from './artifacts.schemas.js';
 
 export const ARTIFACTS_DIR = 'artifacts';
@@ -9,6 +10,11 @@ const META = 'meta.json';
 const FILES = 'files';
 const PAGE = 'index.html';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+/** The index of a canvas of the Design type (ADR 0047): its boards are `project/<path>.dc.html`. */
+export const CANVAS_INDEX = 'project/canvas.json';
+
+/** A copy that holds a canvas index: seen board by board (ADR 0047). */
+export const isCanvas = (meta: ArtifactMeta) => meta.files.some((file) => file.path === CANVAS_INDEX);
 
 // Windows paths are case-insensitive: the terminal's cwd and the sidebar's project path may differ in case only.
 const comparable = (path: string) => (process.platform === 'win32' ? path.toLowerCase() : path);
@@ -66,20 +72,19 @@ export class ArtifactStore {
     const previous = this.readMeta(id);
 
     // published path → where its bytes come from
+    // An artifact made from a type keeps its files too (ADR 0047): a canvas is seen from them.
     const sources = new Map<string, { origin: string } | { content: string }>();
-    if (!record.typed) {
-      if (plan.keepPrevious && previous) {
-        for (const file of previous.files) sources.set(file.path, { origin: this.filePath(id, file.path) });
-      }
-      for (const published of plan.remove) {
-        const safe = safePublishedPath(published);
-        if (safe) sources.delete(safe);
-      }
-      for (const write of plan.writes) {
-        const published = safePublishedPath(write.published);
-        if (!published) throw new ArtifactRejected(`unsafe published path: ${write.published}`);
-        sources.set(published, 'content' in write ? { content: write.content } : { origin: write.origin });
-      }
+    if (plan.keepPrevious && previous) {
+      for (const file of previous.files) sources.set(file.path, { origin: this.filePath(id, file.path) });
+    }
+    for (const published of plan.remove) {
+      const safe = safePublishedPath(published);
+      if (safe) sources.delete(safe);
+    }
+    for (const write of plan.writes) {
+      const published = safePublishedPath(write.published);
+      if (!published) throw new ArtifactRejected(`unsafe published path: ${write.published}`);
+      sources.set(published, 'content' in write ? { content: write.content } : { origin: write.origin });
     }
     if (sources.size > ARTIFACT_LIMITS.files) throw new ArtifactRejected('too many files');
 
@@ -161,7 +166,40 @@ export class ArtifactStore {
     return this.all()
       .filter((meta) => comparable(meta.projectPath) === target)
       .sort((a, b) => b.publishedAt.localeCompare(a.publishedAt))
-      .map(toView);
+      .map((meta) => this.toView(meta));
+  }
+
+  /** The summaries already read, by copy: a copy only changes with a new `publishedAt`. */
+  private readonly summaries = new Map<string, { publishedAt: string; summary: string | null }>();
+
+  private toView(meta: ArtifactMeta): ArtifactView {
+    const canvas = isCanvas(meta);
+    return {
+      id: meta.artifactId,
+      kind: 'published',
+      title: meta.title,
+      format: 'html',
+      viewable: meta.viewable || canvas,
+      canvas,
+      summary: this.summaryOf(meta, canvas),
+      url: meta.url,
+      name: null,
+      sizeBytes: meta.sizeBytes,
+      updatedAt: meta.publishedAt,
+    };
+  }
+
+  private summaryOf(meta: ArtifactMeta, canvas: boolean): string | null {
+    const cached = this.summaries.get(meta.artifactId);
+    if (cached?.publishedAt === meta.publishedAt) return cached.summary;
+    let summary: string | null = null;
+    const source = canvas ? CANVAS_INDEX : meta.viewable ? meta.page : null;
+    if (source) {
+      const text = readHead(this.filePath(meta.artifactId, source));
+      if (text !== null) summary = canvas ? summarizeCanvas(text) : summarizeHtml(text);
+    }
+    this.summaries.set(meta.artifactId, { publishedAt: meta.publishedAt, summary });
+    return summary;
   }
 
   /** Deletes the copy (never the claude.ai artifact). Returns what it was, for the event. */
@@ -247,16 +285,17 @@ export function artifactToolWrites(record: HookRecord): { writes: ArtifactWrite[
   return { writes: unique, page: page ? safePublishedPath(page) : null };
 }
 
-function toView(meta: ArtifactMeta): ArtifactView {
-  return {
-    id: meta.artifactId,
-    kind: 'published',
-    title: meta.title,
-    format: 'html',
-    viewable: meta.viewable,
-    url: meta.url,
-    name: null,
-    sizeBytes: meta.sizeBytes,
-    updatedAt: meta.publishedAt,
-  };
+/** The first SUMMARY_READ_BYTES of a file, as text; null when it cannot be read. */
+export function readHead(file: string): string | null {
+  let fd: number | null = null;
+  try {
+    fd = openSync(file, 'r');
+    const buffer = Buffer.alloc(SUMMARY_READ_BYTES);
+    const read = readSync(fd, buffer, 0, buffer.length, 0);
+    return buffer.subarray(0, read).toString('utf8');
+  } catch {
+    return null;
+  } finally {
+    if (fd !== null) closeSync(fd);
+  }
 }

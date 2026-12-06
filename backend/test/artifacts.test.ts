@@ -137,13 +137,48 @@ describe('ArtifactIngest + ArtifactStore (ADR 0044)', () => {
     expect(existsSync(join(copyDir(), 'files', 'project', 'data.json'))).toBe(true);
   });
 
-  it('an artifact made from a type keeps only meta.json and only the link', () => {
+  it('an artifact made from a type that is not a canvas keeps its files but is still only the link (ADR 0047)', () => {
     const { ingest, store } = setup();
     leaveRecord(record({ typed: true }));
     ingest.ingest(TERMINAL);
-    expect(existsSync(join(copyDir(), 'files'))).toBe(false);
-    expect(meta()).toMatchObject({ typed: true, viewable: false, page: null, files: [], sizeBytes: 0 });
-    expect(store.list(project)[0]).toMatchObject({ viewable: false, url: 'https://claude.ai/artifact/AbC123' });
+    expect(meta()).toMatchObject({ typed: true, viewable: false, page: null });
+    expect(store.list(project)[0]).toMatchObject({ viewable: false, canvas: false, url: 'https://claude.ai/artifact/AbC123' });
+  });
+
+  it('a canvas of the Design type is seen from its copied files, and a later send keeps the boards it does not name (ADR 0047)', () => {
+    const { ingest, store } = setup();
+    const canvasRoot = join(source, 'canvas');
+    mkdirSync(join(canvasRoot, 'project'), { recursive: true });
+    const index = { title: 'Quota', boards: { 'Main.dc.html': { x: 0, y: 0, w: 960, h: 540, title: '1 · Dois anéis' }, 'Pill.dc.html': { x: 1040, y: 0, w: 960, h: 540 } }, order: ['Main.dc.html', 'Pill.dc.html'] };
+    writeFileSync(join(canvasRoot, 'project', 'canvas.json'), JSON.stringify(index));
+    writeFileSync(join(canvasRoot, 'project', 'Main.dc.html'), '<x-dc><h1>Anéis</h1></x-dc>');
+    writeFileSync(join(canvasRoot, 'project', 'Pill.dc.html'), '<x-dc><h1>Pílula</h1></x-dc>');
+    // The Artifact tool: the index and the first board, then only the second board.
+    leaveRecord(record({ typed: true, root: canvasRoot, path: join(canvasRoot, 'project', 'canvas.json'), files: { 'project/Main.dc.html': 'project/Main.dc.html' } }));
+    ingest.ingest(TERMINAL);
+    leaveRecord(record({ typed: true, root: canvasRoot, path: join(canvasRoot, 'project', 'Pill.dc.html'), files: {}, at: '2026-12-05T10:05:00.000Z' }));
+    ingest.ingest(TERMINAL);
+    expect(meta().files.map((file) => file.path).sort()).toEqual(['project/Main.dc.html', 'project/Pill.dc.html', 'project/canvas.json']);
+    expect(meta()).toMatchObject({ typed: true, viewable: false, page: null });
+    expect(store.list(project)[0]).toMatchObject({ viewable: true, canvas: true, summary: '2 quadros: 1 · Dois anéis, Pill' });
+  });
+
+  it('the same canvas sent with publish_files (the MCP server) is a canvas too', () => {
+    const { ingest, store } = setup();
+    mkdirSync(join(source, 'project'), { recursive: true });
+    writeFileSync(join(source, 'project', 'canvas.json'), JSON.stringify({ description: 'Propostas para a quota.', boards: { 'Main.dc.html': {} } }));
+    writeFileSync(join(source, 'project', 'Main.dc.html'), '<x-dc></x-dc>');
+    leaveRecord(record({ source: 'publish_files', path: null, mode: 'patch', files: { 'project/canvas.json': join(source, 'project', 'canvas.json'), 'project/Main.dc.html': join(source, 'project', 'Main.dc.html') } }));
+    ingest.ingest(TERMINAL);
+    expect(store.list(project)[0]).toMatchObject({ viewable: true, canvas: true, summary: 'Propostas para a quota.' });
+  });
+
+  it('a page says what it holds: its description, else its heading and first paragraph (ADR 0047)', () => {
+    const { ingest, store } = setup();
+    writeFileSync(join(source, 'report.html'), '<head><title>x</title><style>p{}</style></head><h1>Custos de março</h1><p>Os custos subiram 12% por causa do alojamento novo.</p>');
+    leaveRecord(record());
+    ingest.ingest(TERMINAL);
+    expect(store.list(project)[0]).toMatchObject({ canvas: false, summary: 'Custos de março — Os custos subiram 12% por causa do alojamento novo.' });
   });
 
   it('refuses unsafe published paths, missing files and over-limit publications — nothing is copied, the record goes', () => {

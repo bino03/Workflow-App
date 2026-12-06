@@ -231,8 +231,8 @@ como as importações: não toca no `state.json` nem no `STATE_VERSION`. Modelo 
 | `title` | texto | ✅ | O título publicado (ou o nome do ficheiro, se não houver) |
 | `projectPath` | texto | ✅ | O `cwd` do terminal no backend (o `cwd` do hook só se o terminal já não existir). Referência fraca, como `ProjectTask` |
 | `terminalId` | texto | ✅ | O terminal onde foi publicado (só informativo) |
-| `typed` | bool | ✅ | Feito a partir de um **tipo** (`tool_response.type`): só `meta.json`, sem `files/` |
-| `viewable` | bool | ✅ | `!typed` e a página termina em `.html`/`.htm` |
+| `typed` | bool | ✅ | Feito a partir de um **tipo** (`tool_response.type`). Desde o [[adr/0047-canvas-dentro-da-app-e-resumo-dos-artefactos]] os ficheiros copiam-se também (antes, só `meta.json`); uma republicação mantém os que não manda |
+| `viewable` | bool | ✅ | `!typed` e a página termina em `.html`/`.htm`. Não guarda o canvas: uma cópia com `files/project/canvas.json` é um canvas e vê-se na mesma (calculado na leitura, como o resumo, que fica só em memória) |
 | `page` | caminho publicado \| `null` | ✅ | A página dentro de `files/`: `index.html`, ou o caminho dela sob o `root` da ferramenta Artifact (os links relativos resolvem-se dali); `null` = sem página local |
 | `files` | `[{path, size}]` | ✅ | Os ficheiros copiados (caminhos publicados, relativos) |
 | `sizeBytes` | inteiro | ✅ | Soma de `files` |

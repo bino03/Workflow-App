@@ -85,8 +85,12 @@ export type ArtifactView = {
   kind: 'published' | 'report';
   title: string;
   format: 'html' | 'md';
-  /** False = only "Abrir no claude.ai" (an artifact made from a type, or without a local page). */
+  /** False = only "Abrir no claude.ai" (an artifact made from a type that is not a canvas, or without a local page). */
   viewable: boolean;
+  /** A canvas of the Design type (ADR 0047): seen board by board from its copied files, not as one page. */
+  canvas: boolean;
+  /** One line on what it holds, read from its content (ADR 0047). Null = nothing to say. */
+  summary: string | null;
   url: string | null;
   name: string | null;
   sizeBytes: number;

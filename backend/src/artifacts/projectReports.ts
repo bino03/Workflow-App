@@ -1,7 +1,8 @@
 import { lstatSync, readFileSync, readdirSync, realpathSync, unlinkSync } from 'node:fs';
 import { isAbsolute, join, relative } from 'node:path';
 import { AppError } from '../common/errors.js';
-import { safePublishedPath } from './artifactStore.js';
+import { readHead, safePublishedPath } from './artifactStore.js';
+import { summarizeHtml, summarizeMarkdown } from './artifactSummary.js';
 import type { ArtifactView } from './artifacts.schemas.js';
 
 /** `<project>/artifacts/` — the reports the Claude writes for the project (ADR 0044, phase 3). */
@@ -48,12 +49,15 @@ export function listReports(projectPath: string): ArtifactView[] {
     try {
       const stats = lstatSync(join(folder, entry.name));
       const markdown = entry.name.toLowerCase().endsWith('.md');
+      const head = readHead(join(folder, entry.name));
       reports.push({
         id: `${REPORT_ID_PREFIX}${entry.name}`,
         kind: 'report',
         title: entry.name.replace(/\.(html|md)$/i, ''),
         format: markdown ? 'md' : 'html',
         viewable: true,
+        canvas: false,
+        summary: head === null ? null : markdown ? summarizeMarkdown(head) : summarizeHtml(head),
         url: null,
         name: entry.name,
         sizeBytes: stats.size,

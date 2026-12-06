@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ArrowLeftOutlined, EllipsisOutlined, FileMarkdownOutlined, FileTextOutlined, LinkOutlined } from '@ant-design/icons';
+import { AppstoreOutlined, ArrowLeftOutlined, EllipsisOutlined, FileMarkdownOutlined, FileTextOutlined, LinkOutlined } from '@ant-design/icons';
 import { Button, Dropdown } from 'antd';
 import { useConfirm } from '@/hooks/useConfirm';
 import type { ArtifactView } from '@/types/artifacts';
@@ -35,6 +35,7 @@ function formatSize(bytes: number) {
 
 function ArtifactIcon({ artifact }: { artifact: ArtifactView }) {
   if (!artifact.viewable) return <LinkOutlined />;
+  if (artifact.canvas) return <AppstoreOutlined />;
   return artifact.format === 'md' ? <FileMarkdownOutlined /> : <FileTextOutlined />;
 }
 
@@ -120,10 +121,15 @@ export function ArtifactsGallery({ projectName, artifacts, seenAt, now, onOpen, 
                     </span>
                     <span className="flex flex-col gap-0.5 px-3 py-2">
                       <span className="truncate text-[13px] font-medium text-text-1">{artifact.title}</span>
+                      {artifact.summary && (
+                        <span className="line-clamp-2 text-[12px] leading-[17px] text-text-2" data-artifact-card-summary>
+                          {artifact.summary}
+                        </span>
+                      )}
                       <span className="flex items-center gap-1.5 text-[11.5px] text-text-3">
                         {fresh && <span className="font-semibold text-accent">● novo ·</span>}
                         <span className="truncate">
-                          {artifact.kind === 'report' ? 'Relatório' : 'Publicado'} · {artifact.format.toUpperCase()} · {timeOf(artifact.updatedAt)}
+                          {artifact.kind === 'report' ? 'Relatório' : 'Publicado'} · {artifact.canvas ? 'CANVAS' : artifact.format.toUpperCase()} · {timeOf(artifact.updatedAt)}
                         </span>
                       </span>
                     </span>

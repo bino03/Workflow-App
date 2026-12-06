@@ -163,8 +163,9 @@ export class ArtifactIngest {
     const base = { record, projectPath, terminalId, remove: [] as string[] };
     switch (record.source) {
       case 'artifact': {
-        const { writes, page } = record.typed ? { writes: [], page: null } : artifactToolWrites(record);
-        return { ...base, writes, page, keepPrevious: false };
+        // A type's artifact (a canvas) sends only the files that changed: the others stay (ADR 0047).
+        const { writes, page } = artifactToolWrites(record);
+        return { ...base, writes, page: record.typed ? null : page, keepPrevious: record.typed };
       }
       case 'publish_files': {
         const writes = Object.entries(record.files).map(([published, origin]) => ({
