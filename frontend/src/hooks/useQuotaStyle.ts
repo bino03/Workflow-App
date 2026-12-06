@@ -1,13 +1,12 @@
 import { useCallback, useSyncExternalStore } from 'react';
 
-/** Como a quota se mostra na barra de título (as 5 propostas do canvas de 2026-12-06). */
-export type QuotaStyle = 'rings' | 'concentric' | 'bars' | 'gauge' | 'pill';
+/** Como a quota se mostra na barra de título (4 das 5 propostas do canvas de 2026-12-06; o meio-mostrador ficou de fora). */
+export type QuotaStyle = 'rings' | 'concentric' | 'bars' | 'pill';
 
 export const QUOTA_STYLES: { value: QuotaStyle; title: string; detail: string }[] = [
   { value: 'rings', title: 'Dois anéis', detail: 'Um anel por janela, que enche com o uso, e o % ao lado.' },
   { value: 'concentric', title: 'Anel duplo', detail: 'Um só ícone: dentro a sessão de 5 h, fora a semana. O mais pequeno.' },
   { value: 'bars', title: 'Barras com o ritmo', detail: 'Duas barras finas; o painel marca o tempo passado e diz se vais acima do ritmo.' },
-  { value: 'gauge', title: 'Meio-mostrador', detail: 'Dois mini mostradores; o painel diz quando chegas a 100% ao ritmo atual.' },
   { value: 'pill', title: 'Pílula', detail: 'Uma pílula que enche e mostra só a janela mais perto do limite.' },
 ];
 

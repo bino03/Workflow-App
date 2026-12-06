@@ -1,4 +1,4 @@
-// The quota in the title bar, in the 5 styles of the 2026-12-06 canvas: two rings by default, the others chosen in
+// The quota in the title bar, in 4 of the 5 styles of the 2026-12-06 canvas (the gauge was left out): two rings by default, the others chosen in
 // Settings (localStorage, this browser). Hovering opens the details panel; each style has its own glance and panel.
 //
 //   cd frontend && npm run build && cd ..
@@ -16,7 +16,7 @@ const shots = process.env.SHOTS_DIR;
 if (shots) mkdirSync(shots, { recursive: true });
 
 // 5 h at 42%, resetting in 2 h (60% of the window gone: under the pace); weekly at 81%, resetting in 3 days
-// (57% gone: over the pace, full before the reset).
+// (57% gone: over the pace).
 const inHours = (hours) => Math.floor(Date.now() / 1000 + hours * 3600);
 writeFileSync(
   join(instance.dataDir, 'usage.json'),
@@ -61,7 +61,7 @@ try {
 
   // Settings: the section, one radio per style with its own preview.
   await page.navigate(`${instance.base}/settings`);
-  check('settings section', await page.waitFor(`document.querySelectorAll('[data-quota-style-option]').length === 5`, 5000));
+  check('settings section', await page.waitFor(`document.querySelectorAll('[data-quota-style-option]').length === 4`, 5000));
   check('rings checked by default', await page.evaluate(`document.querySelector('[data-quota-style-option="rings"]').getAttribute('aria-checked') === 'true'`));
   check('each option has a preview', await page.evaluate(`[...document.querySelectorAll('[data-quota-style-option]')].every((o) => o.querySelector('[data-quota-cell]'))`));
   await shot('quota-settings');
@@ -69,7 +69,6 @@ try {
   const expected = {
     concentric: { glance: `${bar}.querySelectorAll('svg circle').length === 4`, text: [/dentro: a sessão/] },
     bars: { glance: `${bar}.querySelectorAll('[data-quota-cell]').length === 2`, text: [/do tempo passou/, /abaixo do ritmo/, /acima do ritmo/], extra: `${details}.querySelectorAll('[data-quota-tick]').length === 2` },
-    gauge: { glance: `${bar}.querySelectorAll('svg path').length >= 4`, text: [/Semana: ao ritmo atual chega a 100%/], extra: `!!${details}.querySelector('[data-quota-projection]')` },
     pill: { glance: `${bar}.querySelectorAll('[data-quota-cell]').length === 1 && ${bar}.querySelector('[data-quota-cell]').dataset.quotaCell === 'weekly'`, text: [/mais perto do limite/] },
   };
   for (const [style, want] of Object.entries(expected)) {
@@ -88,7 +87,7 @@ try {
     await leave();
     await page.waitFor(`!${details} || ${details}.offsetParent === null`, 3000);
     await page.navigate(`${instance.base}/settings`);
-    await page.waitFor(`document.querySelectorAll('[data-quota-style-option]').length === 5`, 5000);
+    await page.waitFor(`document.querySelectorAll('[data-quota-style-option]').length === 4`, 5000);
   }
 
   // The choice survives a reload and lives in localStorage.

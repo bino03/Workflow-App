@@ -1,9 +1,9 @@
 import type { QuotaStyle } from '@/hooks/useQuotaStyle';
-import { paceOf, remainingText, whenText } from './quotaPace';
+import { paceOf, remainingText } from './quotaPace';
 import { type QuotaCell, resetText } from './usageLimits';
 
 /**
- * As 5 formas da quota na barra de título (canvas de 2026-12-06): `QuotaGlance` é o que se vê sempre, `QuotaDetails`
+ * As 4 formas da quota na barra de título (canvas de 2026-12-06): `QuotaGlance` é o que se vê sempre, `QuotaDetails`
  * o painel ao passar o rato. Só tokens: as cores são `var(--wfa-…)`; a zona "perto do limite" é o `warning` com
  * transparência.
  */
@@ -82,23 +82,6 @@ function Concentric({ cells, size, stroke, stale }: { cells: QuotaCell[]; size: 
   );
 }
 
-function Arc({ pct, width, stroke, color, zone }: { pct: number | null; width: number; stroke: number; color: string; zone?: boolean }) {
-  const r = (width - stroke) / 2;
-  const height = r + stroke;
-  const y = r + stroke / 2;
-  const d = `M ${stroke / 2} ${y} A ${r} ${r} 0 0 1 ${width - stroke / 2} ${y}`;
-  const length = Math.PI * r;
-  return (
-    <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} aria-hidden className="flex-none">
-      <path d={d} fill="none" stroke={TRACK} strokeWidth={stroke} strokeLinecap="round" />
-      {zone && <path d={d} fill="none" stroke={WARNING_ZONE} strokeWidth={stroke} strokeDasharray={`0 ${length * 0.8} ${length * 0.2}`} />}
-      {pct !== null && pct > 0 && (
-        <path d={d} fill="none" stroke={color} strokeWidth={stroke} strokeLinecap="round" strokeDasharray={`${(length * Math.min(pct, 100)) / 100} ${length * 2}`} />
-      )}
-    </svg>
-  );
-}
-
 function Bar({ pct, color, height, tick }: { pct: number | null; color: string; height: number; tick?: number }) {
   return (
     <span className="relative block w-full rounded-full bg-border" style={{ height }}>
@@ -151,18 +134,6 @@ export function QuotaGlance({ style, cells, stale }: { style: QuotaStyle; cells:
               <Bar pct={cell.pct} color={toneOf(cell, stale)} height={5} />
             </span>
             <span className={`w-6 text-right ${textTone(cell, stale)}`}>{pctText(cell)}</span>
-          </span>
-        ))}
-      </span>
-    );
-  }
-  if (style === 'gauge') {
-    return (
-      <span className="flex items-center gap-3">
-        {cells.map((cell) => (
-          <span key={cell.key} className="flex flex-col items-center" data-quota-cell={cell.key} data-pct={cell.pct ?? ''}>
-            <Arc pct={cell.pct} width={28} stroke={3} color={toneOf(cell, stale)} />
-            <span className={`font-mono text-[9px] leading-[10px] ${textTone(cell, stale)}`}>{cell.pct ?? '—'}</span>
           </span>
         ))}
       </span>
@@ -264,32 +235,6 @@ export function QuotaDetails({ style, cells, stale, now, footer }: { style: Quot
         <span className="flex items-center gap-1.5 text-[11px] text-text-3">
           <span className="w-0.5 h-2.5 bg-text-1" />o traço = o tempo já passado da janela
         </span>
-      </div>
-    );
-  } else if (style === 'gauge') {
-    const urgent = mostUrgent(cells);
-    const pace = paceOf(urgent, now);
-    body = (
-      <div className="flex flex-col gap-3">
-        <div className="grid grid-cols-2 gap-3">
-          {cells.map((cell) => (
-            <div key={cell.key} className="flex flex-col items-center gap-1">
-              <span className="relative">
-                <Arc pct={cell.pct} width={150} stroke={11} color={toneOf(cell, stale)} zone />
-                <span className={`absolute inset-x-0 bottom-0 text-center font-mono text-[20px] font-medium ${textTone(cell, stale)}`}>{pctText(cell)}</span>
-              </span>
-              <span className="text-[13px] font-semibold text-text-1">{NAME[cell.key]}</span>
-              <ResetLine cell={cell} now={now} className="text-center" />
-            </div>
-          ))}
-        </div>
-        {pace && urgent.window && (
-          <div className={`px-2.5 py-2 rounded-md border text-[12px] ${pace.fullAt ? 'text-warning border-[color-mix(in_srgb,var(--wfa-color-warning)_45%,transparent)] bg-[color-mix(in_srgb,var(--wfa-color-warning)_10%,transparent)]' : 'text-text-2 border-border bg-surface-1'}`} data-quota-projection>
-            {pace.fullAt
-              ? `${NAME[urgent.key]}: ao ritmo atual chega a 100% ${whenText(pace.fullAt, now)}.`
-              : `${NAME[urgent.key]}: ao ritmo atual não chega a 100% antes de repor.`}
-          </div>
-        )}
       </div>
     );
   } else if (style === 'pill') {

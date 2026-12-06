@@ -6,7 +6,7 @@ import { useQuotaStyle } from '@/hooks/useQuotaStyle';
 import { useUsage } from '@/hooks/useUsage';
 
 /**
- * A quota da conta ativa na barra de título, antes do utilizador. A forma escolhe-se nas Definições (5 estilos do
+ * A quota da conta ativa na barra de título, antes do utilizador. A forma escolhe-se nas Definições (4 estilos do
  * canvas de 2026-12-06; por omissão os dois anéis); ao passar o rato abre o painel com o detalhe. Vem da status line
  * dos terminais (ADR 0012), por isso só se atualiza quando algum terminal recebe uma resposta. Um valor velho fica a
  * cinzento e o painel diz há quanto tempo foi lido.

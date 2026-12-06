@@ -1387,3 +1387,10 @@ Guardar o verbatim importa: vários bullets são vagos, e o log preserva o que f
 - Testes: `quota-styles.mjs` 43/43 (os 5 estilos na barra e no painel, a secção das Definições com pré-visualização, a escolha guardada); `sidebar-proposta-c.mjs` 32/32 (adaptado: já não há ↻ na barra); `accounts.mjs` 53/53; `tsc -b` e `eslint` limpos. Capturas vistas.
 - Files: frontend/src/components/usage/{TitleBarQuota.tsx,QuotaIndicators.tsx,quotaPace.ts,usageLimits.ts}, frontend/src/hooks/useQuotaStyle.ts, frontend/src/components/settings/{QuotaStyleSection.tsx,settingsSections.ts}, scripts/verify/{quota-styles.mjs,sidebar-proposta-c.mjs}, docs/database.md, docs/code-map.md, docs/commands.md
 - Pedido direto do dono (2026-12-06), sem item no ToDo.
+
+## 2026-12-06 — Quota: sai o meio-mostrador
+
+- O dono reconsiderou: das 5 formas quer só os dois anéis, o anel duplo, as barras com o ritmo e a pílula. Saiu o meio-mostrador, e com ele a projeção "chega a 100% …", que só ele mostrava. Quem o tinha escolhido volta aos dois anéis (um valor desconhecido no `localStorage` lê-se como `rings`).
+- Testes: `quota-styles.mjs` 36/36; `tsc -b` e `eslint` limpos.
+- Files: frontend/src/components/usage/{QuotaIndicators.tsx,quotaPace.ts,TitleBarQuota.tsx}, frontend/src/hooks/useQuotaStyle.ts, scripts/verify/quota-styles.mjs, docs/database.md, docs/code-map.md, docs/commands.md
+- Pedido direto do dono (2026-12-06), sem item no ToDo.
