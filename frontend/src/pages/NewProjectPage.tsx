@@ -347,8 +347,10 @@ export function NewProjectPage() {
   return (
     <HeaderSlot.Provider value={headerSlot}>
       {/* relative + isolate: a animação da primeira etapa ocupa a página toda, por trás do conteúdo. */}
-      <div className="relative isolate min-h-full">
+      <div className="relative isolate min-h-full overflow-x-clip">
       <div ref={setHeaderSlot} className="sticky top-0 z-20" />
+      {/* Na primeira etapa centra-se na janela: a barra de scroll, que aparece a meio da escrita, não empurra o texto. */}
+      <div className={current === null ? 'w-screen' : undefined}>
       <div className="mx-auto max-w-[1000px] px-6 pt-6 pb-10">
         {current === undefined ? (
           <div className="flex justify-center py-16">
@@ -359,6 +361,7 @@ export function NewProjectPage() {
         ) : (
           <CreationSession key={current.id} id={current.id} onGone={reload} />
         )}
+      </div>
       </div>
       </div>
     </HeaderSlot.Provider>

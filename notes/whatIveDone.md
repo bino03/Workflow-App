@@ -1529,3 +1529,11 @@ Guardar o verbatim importa: vários bullets são vagos, e o log preserva o que f
 - Testado: tsc -b e eslint limpos; a verificação nova falha na versão antiga (1920 de 1920 píxeis acesos) e passa na corrigida; píxeis reais medidos a 110%, 125% e 150%; new-project-focus 52/52.
 - Files: frontend/src/components/guided/IdeaAnimation.tsx, scripts/verify/new-project-focus.mjs
 - Item original do ToDo: nenhum (pedido direto, 2026-12-11)
+
+## 2026-12-11 — Novo projeto: a animação piscava ao passar de linha
+
+- **Bug visto pelo dono:** ao escrever, quando o campo ganhava uma linha, a animação desaparecia e voltava a montar-se. Eram três coisas: mudar o tamanho de um canvas apaga-o, e o ResizeObserver corre depois do desenho do fotograma (um fotograma vazio); a barra de scroll que aparecia mudava a largura e refazia as formas; e o texto saltava 7 px para o lado.
+- Pinta-se logo a seguir a mudar o tamanho. O canvas e o formulário medem-se pela janela (`w-screen`) e não pela página, por isso a barra de scroll já não mexe em nada. O pó passou a andar passo a passo, porque a posição dele dependia da altura da página.
+- Testado: `tsc -b` e eslint limpos; `new-project-focus` 55/55 em três corridas. As verificações novas leem cada fotograma enquanto o campo cresce; na versão anterior davam 0 pontos acesos de 7500.
+- Files: frontend/src/components/guided/IdeaAnimation.tsx, frontend/src/pages/NewProjectPage.tsx, scripts/verify/new-project-focus.mjs
+- Item original do ToDo: nenhum (pedido direto, 2026-12-11)

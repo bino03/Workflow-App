@@ -189,6 +189,30 @@ try {
   const whole = await lights();
   const typed = await page.evaluate(hint);
   await shot('d-1-write-whole');
+  // The field grows line by line. A resize wipes a canvas, and it comes after the frame's drawing: what a second observer
+  // sees right after the app's own is what reaches the screen.
+  await page.evaluate(`(() => {
+    const c = ${canvas}, h2 = document.querySelector('[data-start-form] h2');
+    const lit = () => { const k = c.width / c.getBoundingClientRect().width, d = c.getContext('2d').getImageData(0, 0, c.width, (h2.getBoundingClientRect().top - c.getBoundingClientRect().top - 40) * k).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 110) n++; return n; };
+    window.__grow = { start: { n: lit(), x: h2.getBoundingClientRect().left, w: c.width, h: c.height }, frames: [] };
+    const seen = () => window.__grow.frames.push({ n: lit(), x: h2.getBoundingClientRect().left, w: c.width, h: c.height });
+    window.__growObserver = new ResizeObserver(seen);
+    window.__growObserver.observe(c);
+    const each = () => { if (!window.__grow.done) { seen(); requestAnimationFrame(each); } };
+    requestAnimationFrame(each);
+  })()`);
+  // The same reading with the field still: Chrome draws a canvas that is read every frame a little differently.
+  await sleep(700);
+  const steady = await page.evaluate(`(() => { const g = window.__grow, ns = g.frames.map((f) => f.n); g.frames.length = 0; return { first: ns[0], least: Math.min(...ns), last: ns.at(-1), count: ns.length }; })()`);
+  for (let i = 0; i < 4; i++) {
+    await page.type('#new-project-description', words + words);
+    await sleep(350);
+  }
+  await shot('d-1-write-grown');
+  const grow = await page.evaluate(`(() => { const g = window.__grow; g.done = true; window.__growObserver.disconnect(); return { start: g.start, end: g.frames.at(-1), least: Math.min(...g.frames.map((f) => f.n)), xs: [...new Set(g.frames.map((f) => Math.round(f.x)))], ws: [...new Set(g.frames.map((f) => f.w))], count: g.frames.length }; })()`);
+  check('animation: the field grew, and the page with it', grow.end.h > grow.start.h + 40, JSON.stringify(grow));
+  check('animation: … the window never blinks nor rebuilds', grow.least > steady.least * 0.95, JSON.stringify({ least: grow.least, steady }));
+  check('animation: … and nothing shifts sideways when the scrollbar appears', grow.xs.length === 1 && grow.ws.length === 1, JSON.stringify([grow.xs, grow.ws]));
   check('animation: writing builds the window, piece by piece', some.above.n > fallen.above.n + 300 && whole.above.n > some.above.n + 300, JSON.stringify([fallen.above.n, some.above.n, whole.above.n]));
   check('animation: … with the particles of the line', whole.line.n < fallen.line.n, JSON.stringify([fallen.line.n, whole.line.n]));
   await page.key('a', 'KeyA', 2, 65);

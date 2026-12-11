@@ -298,12 +298,10 @@ export function IdeaAnimation({ writing, length }: IdeaAnimationProps) {
       ctx.restore();
       dots.clearRect(0, 0, dots.canvas.width, dots.canvas.height);
       const entrance = reduce.matches ? 1 : clamp(time / ENTRANCE_FADE_MS);
-      // O pó sobe devagar e volta a entrar por baixo.
       ctx.fillStyle = dustColor;
       for (const d of dust) {
-        const y = (((d.y - time * d.speed) % h) + h) % h;
         ctx.globalAlpha = DUST_ALPHA * (0.55 + 0.45 * Math.sin(time * 0.0012 + d.seed));
-        ctx.fillRect(d.x + Math.sin(time * 0.0004 + d.seed) * d.sway, y, d.size, d.size);
+        ctx.fillRect(d.x + Math.sin(time * 0.0004 + d.seed) * d.sway, d.y, d.size, d.size);
       }
       colors.forEach((color, c) => {
         ctx.fillStyle = color;
@@ -338,6 +336,8 @@ export function IdeaAnimation({ writing, length }: IdeaAnimationProps) {
       const dt = Math.min(last ? now - last : 16.7, 50);
       last = now;
       time += dt;
+      // O pó sobe devagar e volta a entrar por baixo. Passo a passo, e não a partir de `h`: a página cresce ao escrever.
+      for (const d of dust) d.y = d.y < -3 ? h : d.y - d.speed * dt;
       if (!isWriting && shapes.length > 0 && time > nextShapeAt) {
         current = (current + 1) % shapes.length;
         nextShapeAt = time + TRAVEL_MS + STAGGER_MS + HOLD_MS;
@@ -381,6 +381,8 @@ export function IdeaAnimation({ writing, length }: IdeaAnimationProps) {
       // Ao começar, o formulário sai da página antes de o efeito se limpar: ainda chega um aviso, sem nada para medir.
       if (!canvas.isConnected) return;
       build();
+      // Mudar o tamanho apaga o canvas, e isto corre depois do desenho deste fotograma: sem pintar já, via-se piscar.
+      paint();
       start();
     });
     const onVisibility = () => (document.hidden ? stop() : start());
@@ -412,7 +414,8 @@ export function IdeaAnimation({ writing, length }: IdeaAnimationProps) {
       ref={canvasRef}
       aria-hidden
       data-idea-animation={writing ? 'writing' : 'idle'}
-      className="absolute inset-0 -z-10 w-full h-full block pointer-events-none"
+      // Largura da janela e não da página: a barra de scroll que aparece quando o campo cresce não pode refazer as formas.
+      className="absolute inset-y-0 left-0 -z-10 w-screen h-full block pointer-events-none"
     />
   );
 }
