@@ -108,12 +108,7 @@ try {
   check('the sheet is gone from the API', await (async () => { for (let i = 0; i < 40; i++) { if ((await gamaSheet()) === undefined) return true; await sleep(100); } return false; })());
   check('the drawer closed and the card says "Sem informação"', await page.waitFor(`!${drawerOpen} && ${card('Gama')}.textContent.includes('Sem informação')`));
 
-  // location.state.projectPath pre-opens a project (the ⓘ icon of a later phase), from another page.
-  await page.evaluate(`document.querySelector('nav[aria-label="Navegação principal"] a[href="/library"]').click()`);
-  await page.waitFor(`location.pathname === '/library'`);
-  await page.evaluate(`(() => { history.pushState({ usr: { projectPath: ${JSON.stringify(gama)} }, key: 'verify', idx: (history.state?.idx ?? 0) + 1 }, '', '/projects'); dispatchEvent(new PopStateEvent('popstate', { state: history.state })); })()`);
-  check('location.state.projectPath opens that project\'s drawer', await page.waitFor(`location.pathname === '/projects' && ${drawerOpen} && ${drawerText}.includes('Gama')`));
-
+  // From another page the sheet opens over it: scripts/verify/nav-menu.mjs.
   check('no console errors', page.errors.length === 0, page.errors.join(' | '));
 } catch (error) {
   check('scenario ran to the end', false, error.message);

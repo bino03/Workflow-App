@@ -143,6 +143,12 @@ Desliga-se enquanto se edita o nome, pela mesma razão. Age sobre o terminal cli
 do card, um terminal fora do ecrã **vem para o ecrã** quando a ação precisa dele (Renomear, Reabrir), porque o campo ou o
 terminal vivem no painel.
 
+**Num separador da navegação** (`components/navigation/NavContextMenu.tsx`, 2026-12-11, Chrome headless): atalhos para o que a
+página já faz, a partir de qualquer sítio. Regras próprias: traz **sempre "Abrir em separador novo"**, porque substitui o menu
+do browser num link; os dados leem-se ao abrir, nunca antes; um submenu sem nada dentro fica desativado; o que é da página vai
+como pedido em `location.state.request` (`types/navigation.ts`) e ela cumpre-o uma vez com `useNavRequest`. O `Dropdown` envolve
+um `<span>`, não o `NavLink`: junta classes ao filho, e o `className` do `NavLink` é uma função.
+
 ## Drift encontrado — não copiar
 
 _Nenhum ainda._ Vigiar: ações horizontais só-ícone; estilos de botão repetidos por ficheiro; `padding` a duplicar o do layout.

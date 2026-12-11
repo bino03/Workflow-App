@@ -146,10 +146,10 @@ try {
   await page.api('PATCH', `/upwork/applications/${formula.id}`, { notes: 'NOTES: pays per milestone.' });
   await rightClick('Formula app with QR');
   await pick('Novo projeto');
-  check('Novo projeto opens the agreement modal', await page.waitFor(`!!${dialog('O /create recebe tudo')}`));
-  check('an empty agreement is allowed', await page.waitFor(`!${button('Criar projeto', dialog('O /create recebe tudo'))}.disabled`));
-  await click(button('Criar projeto', dialog('O /create recebe tudo')));
-  check('→ /new-project with the brief', await page.waitFor(`location.pathname === '/new-project' && ${has('Projeto ganho na Upwork')}`, 20000));
+  check('Novo projeto opens the agreement modal', await page.waitFor(`!!${dialog('A entrevista do Novo projeto recebe tudo')}`));
+  check('an empty agreement is allowed', await page.waitFor(`!${button('Criar projeto', dialog('A entrevista do Novo projeto recebe tudo'))}.disabled`));
+  await click(button('Criar projeto', dialog('A entrevista do Novo projeto recebe tudo')));
+  check('→ /new-project with the conversation', await page.waitFor(`location.pathname === '/new-project' && !!document.querySelector('[data-focus-conversation]')`, 20000));
   const creationId = (await page.api('GET', `/upwork/applications/${formula.id}`)).body.creationGuidedId;
   const brief = readFileSync(join(guidedDir(creationId), 'brief.md'), 'utf8');
   const parts = ['Formula app with QR', 'Two screens on one shared database.', 'Next.js + Supabase', 'Does strength scale the whole mix?', '**Dono:** CLIENT: we need it in 4 weeks', '**Claude:** PROPOSED: 4 weeks works', 'NOTES: pays per milestone.', 'nenhum acordo colado'];

@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Button, Drawer, Space } from 'antd';
+import { Alert, Button, Drawer, Space, Spin } from 'antd';
 import { useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { DRAWER_WIDTH } from '@/config/drawer';
@@ -20,6 +20,11 @@ type ProjectInfoDrawerProps = {
   info: ProjectInfo | undefined;
   /** Todas as fichas — dão ao campo Hosting os fornecedores já usados. */
   infos: readonly ProjectInfo[];
+  /** Ainda não se sabe se há ficha: nem leitura nem edição, para uma ficha vazia não substituir a gravada. */
+  loading: boolean;
+  /** As fichas não se leram: a mesma razão, com "Tentar de novo". */
+  error: string | null;
+  onRetry: () => void;
   /** Abre já em edição (o botão "Adicionar informação" do cartão). */
   startEditing: boolean;
   onClose: () => void;
@@ -44,6 +49,9 @@ export function ProjectInfoDrawer({
   project,
   info,
   infos,
+  loading,
+  error,
+  onRetry,
   startEditing,
   onClose,
   onSave,
@@ -66,6 +74,8 @@ export function ProjectInfoDrawer({
     reset,
     formState: { isValid, isDirty, isSubmitting },
   } = form;
+
+  const unread = loading || error !== null;
 
   // Todo o fecho passa por aqui (Fechar, ✕, Esc, máscara) — forms-and-validation §4.1.
   const close = () => {
@@ -123,7 +133,7 @@ export function ProjectInfoDrawer({
         </div>
       }
       footer={
-        editing ? (
+        editing && !unread ? (
           <div className="flex items-center gap-2">
             <span className="text-[12px] text-text-3">Fica só nesta máquina — a app nunca chama estes endereços</span>
             <span className="flex-1" />
@@ -138,7 +148,7 @@ export function ProjectInfoDrawer({
           </div>
         ) : (
           <div className="flex items-center gap-2">
-            {info && (
+            {info && !unread && (
               <Button type="text" danger onClick={removeSheet}>
                 Apagar ficha
               </Button>
@@ -146,7 +156,7 @@ export function ProjectInfoDrawer({
             <span className="flex-1" />
             <Space>
               <Button onClick={close}>Fechar</Button>
-              <Button type="primary" onClick={() => setEditing(true)}>
+              <Button type="primary" disabled={unread} onClick={() => setEditing(true)}>
                 Editar
               </Button>
             </Space>
@@ -154,7 +164,22 @@ export function ProjectInfoDrawer({
         )
       }
     >
-      {editing ? (
+      {error !== null ? (
+        <Alert
+          type="error"
+          showIcon
+          title={error}
+          action={
+            <Button size="small" onClick={onRetry}>
+              Tentar de novo
+            </Button>
+          }
+        />
+      ) : loading ? (
+        <div className="flex justify-center py-16">
+          <Spin />
+        </div>
+      ) : editing ? (
         <ProjectInfoForm form={form} hostingSuggestions={hostings} disabled={isSubmitting} />
       ) : (
         <ProjectInfoDetails

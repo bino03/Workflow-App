@@ -13,6 +13,7 @@ import { ImportPanel } from '@/components/library/ImportPanel';
 import { KIND_LABEL, MATURITY_CLASS, MATURITY_LABEL, formatShortDate } from '@/components/library/libraryFormat';
 import { useCurrentImport } from '@/hooks/useCurrentImport';
 import { useLibrary } from '@/hooks/useLibrary';
+import { useNavRequest } from '@/hooks/useNavRequest';
 import type {
   InvalidEntry,
   LibraryEntry,
@@ -107,6 +108,15 @@ export function LibraryPage() {
     setKind(next);
     setGroup(null);
   };
+
+  // Uma lista, ou Importar, escolhidas no menu de contexto da navegação.
+  useNavRequest((request) => {
+    if (request.type === 'import') setImporting(true);
+    if (request.type !== 'library') return;
+    const design = request.view === 'identities' || request.view === 'structures';
+    if (design) setDesignPart(request.view as DesignPart);
+    changeKind(design ? 'themes' : (request.view as LibraryKind));
+  });
 
   const byMaturity = useCallback((entry: { maturity: Maturity }) => maturity === 'all' || entry.maturity === maturity, [maturity]);
 

@@ -275,7 +275,7 @@ recusado, apagar, sem erros na consola); os cinco cenários re-corridos depois d
 `drawers-and-modals.md`, `api.md`/`code-map.md` a ✅.
 **Em curso:** —
 **Próxima ação concreta:** nenhuma — a feature está **concluída**. O que fica para a segunda fase (§2) continua de fora: o ícone ⓘ
-nos separadores dos Terminais (a página já aceita `location.state.projectPath`, ver `ProjectsPage.tsx`), o ping de estado dos URLs
+nos separadores dos Terminais (desde 2026-12-11 a ficha abre-se em qualquer página com `openProjectInfo`, do `ProjectInfosContext.tsx`; o `location.state.projectPath` saiu), o ping de estado dos URLs
 (ADR de segurança primeiro), o aviso de renovação do domínio e exportar um resumo para o vault do projeto.
 **Desvios ao plano:** `emptyState()` ganhou `projectInfos: []` (o teste do estado vazio foi ajustado). O
 `tsc --noEmit` do backend já tinha 1 erro anterior em `test/auth.test.ts:40` (tipos do WebSocket), não

@@ -20,6 +20,7 @@ import { ErrorHandler, getApiErrorResponse } from '@/errors/errorHandler';
 import { getUserFriendlyMessage } from '@/errors/errorMessages';
 import { useConfirm } from '@/hooks/useConfirm';
 import { useLayoutMode } from '@/hooks/useLayoutMode';
+import { useNavRequest } from '@/hooks/useNavRequest';
 import { useProjects } from '@/hooks/useProjects';
 import { useKeybindings } from '@/hooks/useKeybindings';
 import { useShortcuts } from '@/hooks/useShortcuts';
@@ -631,6 +632,21 @@ export function TerminalsPage() {
     }
   };
 
+  // Os pedidos do menu de contexto da navegação. Esperam pelo projeto inicial, senão a abertura da página trocava-o a seguir.
+  useNavRequest(
+    (request) => {
+      if (request.type === 'newTerminal' || request.type === 'openProject') {
+        setOpenArtifact(null);
+        setGalleryPath(null);
+      }
+      if (request.type === 'newTerminal') void handleNewInProject(request.path);
+      else if (request.type === 'openProject') activateProject(request.path);
+      else if (request.type === 'openFolder') setOpenFolderOpen(true);
+      else if (request.type === 'reopenStopped') void handleReopenAll();
+    },
+    !terminalsLoading && !registryLoading && (activePath !== null || projectsWithTerminals(projects).length === 0),
+  );
+
   const requestClose = useCallback(
     (id: string) => {
       confirm({
@@ -876,7 +892,8 @@ export function TerminalsPage() {
   useEffect(() => {
     if (!enlarged || resumePath || !activePath || shownArtifact || shownGallery) return;
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape' || (event.target instanceof Element && event.target.closest('.xterm'))) return;
+      // Num drawer ou modal aberto por cima, o Esc é dele.
+      if (event.key !== 'Escape' || (event.target instanceof Element && event.target.closest('.xterm, .ant-drawer, .ant-modal-wrap'))) return;
       exitEnlarge();
     };
     window.addEventListener('keydown', onKeyDown);

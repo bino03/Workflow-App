@@ -4,6 +4,7 @@ import { Dropdown, type MenuProps } from 'antd';
 import { Link, NavLink, Outlet, useNavigate } from 'react-router';
 import { AccountsDrawer } from '@/components/accounts/AccountsDrawer';
 import { Wordmark } from '@/components/common/Wordmark';
+import { NavContextMenu } from '@/components/navigation/NavContextMenu';
 import { StateIcon } from '@/components/terminals/StateIcon';
 import { summarizeActivity, wantsAttention } from '@/components/terminals/terminalDisplay';
 import { TitleBarQuota } from '@/components/usage/TitleBarQuota';
@@ -11,6 +12,7 @@ import { UsageLimitModal } from '@/components/usage/UsageLimitModal';
 import { AccountsProvider } from '@/contexts/AccountsContext';
 import { TerminalsProvider } from '@/contexts/TerminalsContext';
 import { KeybindingsProvider } from '@/contexts/KeybindingsContext';
+import { ProjectInfosProvider } from '@/contexts/ProjectInfosContext';
 import { StatusBarProvider } from '@/contexts/StatusBarContext';
 import { useStatusBarContent } from '@/hooks/useStatusBar';
 import { UsageProvider } from '@/contexts/UsageContext';
@@ -88,7 +90,9 @@ export function AppLayout() {
           <NavigationShortcuts />
           <TerminalsProvider>
             <StatusBarProvider>
-              <AppShell />
+              <ProjectInfosProvider>
+                <AppShell />
+              </ProjectInfosProvider>
             </StatusBarProvider>
           </TerminalsProvider>
           <UsageLimitModal />
@@ -144,10 +148,12 @@ function AppShell() {
         </Link>
         <nav aria-label="Navegação principal" className="flex gap-0.5 px-2">
           {NAV_ITEMS.map((item) => (
-            <NavLink key={item.to} to={item.to} className={navLinkClass}>
-              {item.label}
-              {item.to === '/terminals' && <TerminalsAttentionMark />}
-            </NavLink>
+            <NavContextMenu key={item.to} to={item.to}>
+              <NavLink to={item.to} className={navLinkClass}>
+                {item.label}
+                {item.to === '/terminals' && <TerminalsAttentionMark />}
+              </NavLink>
+            </NavContextMenu>
           ))}
         </nav>
         <div className="flex-1" />

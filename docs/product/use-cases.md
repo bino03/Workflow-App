@@ -34,6 +34,13 @@ Desenhados no `/choose-design` (2026-09-27) — protótipos em
 - O dono **fecha** um terminal; a sessão fica gravada pelo Claude Code e pode ser retomada.
 - O dono **age sobre um terminal com o botão direito**, na lateral ou no cabeçalho dele: renomear, dividir ou ampliar,
   pré-visualizar, reabrir, continuar noutra conta, fechar.
+- O dono **salta para uma ação com o botão direito num separador da navegação**, a partir de qualquer página:
+  - **Terminais**: ir a uma sessão fora de vista que espera por ele, novo terminal num projeto à escolha, abrir outra pasta,
+    reabrir os parados, trocar foco/grelha;
+  - **Projetos**: abrir um projeto nos Terminais, ver a ficha (ali mesmo, sem mudar de página), abrir um site;
+  - **Biblioteca**: ir direto a Stacks, Designs (Identidades ou Estruturas, num submenu) ou Skills, importar;
+  - **Upwork**: nova candidatura, abrir uma, Perfil, Arquivadas;
+  - **Novo projeto**: a criação aberta e o terminal dela, quando há uma.
 - O dono **navega entre projetos** pelos separadores tipo browser; esconder um separador não mata os
   terminais desse projeto — reabre-se clicando o projeto na lateral.
 - O dono **vê quanto da quota** da subscrição já gastou antes de abrir mais sessões — a quota é da conta, não do terminal.

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ErrorHandler } from '@/errors/errorHandler';
 import {
   deleteDeploy,
@@ -15,17 +15,22 @@ const tracksGit = (info: ProjectInfo) => info.environments.some((environment) =>
 /** Voltar à janela relê a lista (e sincroniza do git), no máximo uma vez neste intervalo (ADR 0035). */
 const REFRESH_ON_RETURN_MS = 5_000;
 
+/** Que fichas se estão a consultar: todas (a página), a de um projeto (o drawer noutra página), ou nenhuma. */
+export type ProjectInfosScope = 'all' | (string & {}) | null;
+
 /**
- * As fichas dos projetos (ADR 0028), buscadas uma vez. Cada escrita devolve a ficha nova e entra na lista sem
+ * As fichas dos projetos (ADR 0028), buscadas quando se passa a consultá-las (`scope`); sem consulta, nada se lê. Cada escrita devolve a ficha nova e entra na lista sem
  * esperar por um refresh. As escritas notificam o erro (`ErrorHandler.handle`) e devolvem `null` em caso de falha.
- * Ao carregar e ao voltar à janela, cada ficha com branch de deploy sincroniza do git em fundo (ADR 0035: o backend faz
+ * Ao carregar e ao voltar à janela, cada ficha consultada com branch de deploy sincroniza do git em fundo (ADR 0035: o backend faz
  * um `ls-remote` e só vai buscar o commit se o topo mudou; nunca por temporizador); os avisos ficam por projeto, sem
  * notificação.
  */
-export function useProjectInfos() {
+export function useProjectInfos(scope: ProjectInfosScope) {
   const [infos, setInfos] = useState<ProjectInfo[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  /** Já se leu pelo menos uma vez: uma releitura que falhe não invalida o que está no ecrã. */
+  const [everRead, setEverRead] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [gitWarnings, setGitWarnings] = useState<Record<string, GitSyncWarning[]>>({});
   const [syncing, setSyncing] = useState<string | null>(null);
@@ -52,13 +57,15 @@ export function useProjectInfos() {
   );
 
   useEffect(() => {
+    if (scope === null) return;
     let cancelled = false;
     getProjectInfos()
       .then((list) => {
         if (cancelled) return;
         setInfos(list);
+        setEverRead(true);
         setError(null);
-        for (const info of list.filter(tracksGit)) void runGitSync(info.projectPath, false);
+        for (const info of list.filter((i) => tracksGit(i) && (scope === 'all' || i.projectPath === scope))) void runGitSync(info.projectPath, false);
       })
       .catch((e: unknown) => {
         ErrorHandler.handle(e, { showNotification: false });
@@ -69,12 +76,14 @@ export function useProjectInfos() {
     return () => {
       cancelled = true;
     };
-  }, [attempt, runGitSync]);
+  }, [scope, attempt, runGitSync]);
 
   const refresh = useCallback(() => setAttempt((current) => current + 1), []);
 
   // Um deploy feito noutra janela (ou registado pelo hook de um terminal) aparece ao voltar a esta.
+  const consulting = scope !== null;
   useEffect(() => {
+    if (!consulting) return;
     let last = Date.now();
     const onReturn = () => {
       if (document.visibilityState !== 'visible' || Date.now() - last < REFRESH_ON_RETURN_MS) return;
@@ -87,7 +96,7 @@ export function useProjectInfos() {
       window.removeEventListener('focus', onReturn);
       document.removeEventListener('visibilitychange', onReturn);
     };
-  }, [refresh]);
+  }, [consulting, refresh]);
 
   /** Ao abrir o drawer de um projeto que segue uma branch: em fundo, sem notificar. */
   const syncQuietly = useCallback(
@@ -163,5 +172,8 @@ export function useProjectInfos() {
     [replace],
   );
 
-  return { infos, loading, error, refresh, save, remove, registerDeploy, removeDeploy, gitWarnings, syncing, syncFromGit, syncQuietly };
+  return useMemo(
+    () => ({ infos, loading, everRead, error, refresh, save, remove, registerDeploy, removeDeploy, gitWarnings, syncing, syncFromGit, syncQuietly }),
+    [infos, loading, everRead, error, refresh, save, remove, registerDeploy, removeDeploy, gitWarnings, syncing, syncFromGit, syncQuietly],
+  );
 }

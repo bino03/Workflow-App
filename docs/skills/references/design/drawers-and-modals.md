@@ -131,6 +131,10 @@ e as ações (`type="text" size="small"`) ficam por baixo. Renomear troca as aç
 
 ## Drawer de ficha: leitura e edição no mesmo drawer (2026-11-08)
 
+**Abre-se em qualquer página** (2026-12-11): vive no `AppLayout` (`contexts/ProjectInfosContext.tsx`) e chama-se com
+`useSharedProjectInfos().openProjectInfo(project)`; nunca se navega para `/projects` só para o abrir. Enquanto a ficha não foi
+lida mostra um `Spin` (ou o erro com "Tentar de novo") e **Editar** fica desativado, para uma ficha vazia não substituir a gravada.
+
 `components/projects/ProjectInfoDrawer.tsx` (a ficha de um projeto, spec informacao-dos-projetos), verificado em Chrome
 headless (`scripts/verify/project-drawer.mjs`, 33/33). **Large** (900): a ficha tem ambientes com muitos campos. Um
 registo que se lê muitas vezes e se edita poucas não precisa de dois drawers:

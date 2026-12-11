@@ -8,6 +8,7 @@ import { CreateProjectModal } from '@/components/upwork/CreateProjectModal';
 import { NewApplicationDrawer } from '@/components/upwork/NewApplicationDrawer';
 import { ProfileDrawer } from '@/components/upwork/ProfileDrawer';
 import { APPLICATION_STATUSES, STATUS_TAG } from '@/components/upwork/upworkFormat';
+import { useNavRequest } from '@/hooks/useNavRequest';
 import { useShortcuts } from '@/hooks/useShortcuts';
 import { useUpworkApplications } from '@/hooks/useUpworkApplications';
 import type { ApplicationStatus, ApplicationView } from '@/types/upwork';
@@ -84,6 +85,19 @@ export function UpworkPage() {
     setStatus(null);
     setSelectedId(null);
   };
+
+  // Os pedidos do menu de contexto da navegação. "Nova candidatura" precisa de saber se há perfil.
+  useNavRequest((request) => {
+    if (request.type === 'newApplication') startNew();
+    else if (request.type === 'upworkProfile') setProfileOpen(true);
+    else if (request.type === 'archivedApplications') {
+      if (!archived) toggleArchived();
+    } else if (request.type === 'application') {
+      setArchived(false);
+      setStatus(null);
+      setSelectedId(request.id);
+    }
+  }, !upwork.loading);
 
   const { remove } = upwork;
   // Apagada, arquivada (sai da lista aberta) ou já não existe: a lista perde-a e o painel fecha.

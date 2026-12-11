@@ -43,6 +43,7 @@ isso há os outros:
 | Protocolo do WebSocket | `backend/src/terminals/protocol.ts` ↔ `frontend/src/types/terminal.ts` |
 | Rotas e providers | `frontend/src/main.tsx` |
 | Navegação persistente, barra de estado | `frontend/src/layouts/AppLayout.tsx` |
+| Menu de contexto dos separadores da navegação | `frontend/src/components/navigation/NavContextMenu.tsx` (os itens de cada página) · `hooks/useNavRequest.ts` (a página de destino cumpre o pedido) · `types/navigation.ts` (`NavRequest`) · cenário `scripts/verify/nav-menu.mjs` |
 | Cabeçalho de página (36 px, fixo, kicker alinhado com a marca) e alturas da moldura | `frontend/src/components/common/PageHeader.tsx` · tokens `--wfa-*-height` / `--wfa-page-gutter` em `frontend/src/index.css` · `CONTROL_HEIGHT` em `frontend/src/theme.ts` |
 | Sessão (`useAuth`), guarda de rota | `frontend/src/contexts/AuthContext.tsx` · `hooks/useAuth.ts` · `components/PrivateRoute.tsx` · `services/authService.ts` |
 | Login | `frontend/src/pages/login/LoginPage.tsx` |
@@ -78,7 +79,7 @@ isso há os outros:
 | Camada | Ficheiros |
 |---|---|
 | **Entrada** | rota `/projects` → `frontend/src/pages/ProjectsPage.tsx` (cartões, chips de ciclo de vida, pesquisa) · item "Projetos" em `layouts/AppLayout.tsx` · ação `goProjects` (sem tecla) |
-| **Frontend** | `components/projects/` (`ProjectCard.tsx`, `projectInfoFormat.ts` — último deploy, "há 3 dias", etiquetas —, `hosting.ts`; o drawer: `ProjectInfoDrawer.tsx` — leitura e edição no mesmo drawer —, `ProjectInfoDetails.tsx`, `DeployList.tsx` + `RegisterDeployModal.tsx` — os deploys —, `ProjectInfoForm.tsx`, `EnvironmentFields.tsx`, `FormField.tsx`, `projectInfoFormSchema.ts` — Zod + conversões form ↔ API) · `hooks/useProjectInfos.ts` · `services/projectInfoService.ts` · `types/projectInfo.ts` · cenários `scripts/verify/{projects-page,project-drawer,project-deploys,project-git-sync}.mjs` |
+| **Frontend** | `components/projects/` (`ProjectCard.tsx`, `projectInfoFormat.ts` — último deploy, "há 3 dias", etiquetas —, `hosting.ts`; o drawer: `ProjectInfoDrawer.tsx` — leitura e edição no mesmo drawer —, `ProjectInfoDetails.tsx`, `DeployList.tsx` + `RegisterDeployModal.tsx` — os deploys —, `ProjectInfoForm.tsx`, `EnvironmentFields.tsx`, `FormField.tsx`, `projectInfoFormSchema.ts` — Zod + conversões form ↔ API) · `contexts/ProjectInfosContext.tsx` (no `AppLayout`: a lista partilhada e o drawer, que `openProjectInfo(project)` abre em qualquer página) · `hooks/{useProjectInfos,useSharedProjectInfos}.ts` · `services/projectInfoService.ts` · `types/projectInfo.ts` · cenários `scripts/verify/{projects-page,project-drawer,project-deploys,project-git-sync}.mjs` |
 | **Backend** | `backend/src/projectInfo/` (ver "Terminais", linha do backend) |
 | **Detalhe** | [[api]] → "Informação dos projetos" · [[database]] → `projectInfos` · spec [[features/informacao-dos-projetos]] · [[adr/0028-informacao-de-deploy-por-projeto]] · [[adr/0034-deploy-automatico-a-partir-do-git]] · [[adr/0035-sync-do-deploy-por-ls-remote-e-hook]] |
 

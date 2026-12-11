@@ -1464,3 +1464,23 @@ Guardar o verbatim importa: vários bullets são vagos, e o log preserva o que f
 - Testado: `tsc -b` e eslint limpos; 11 cenários em instâncias descartáveis, todos verdes (números em docs/commands.md), com casos novos no `pane-header` e no `header-project-name`. Quatro cenários falharam à primeira porque a instância de teste morreu ou não arrancou (sintoma já conhecido); passaram repetidos sem mudar a app. O aviso entre projetos foi provado com um script avulso.
 - Files: frontend/src/components/terminals/{TerminalsHeader,TerminalPane,TerminalSidebar}.tsx, frontend/src/components/terminals/projects.ts, frontend/src/pages/TerminalsPage.tsx, scripts/verify/{header-project-name,pane-header,session-state-icons,sidebar-proposta-c,app-run-ui}.mjs, docs/features/terminais.md, docs/commands.md, docs/skills/references/design/{cards,grid-styles,app-shell-and-auth}.md
 - Item original do ToDo: nenhum (pedido direto, 2026-12-11)
+
+## 2026-12-11 — Menu de contexto nos separadores da navegação
+
+- Pedido direto do dono: botão direito em Terminais, Projetos, Biblioteca (e, pela mesma lógica, Upwork e Novo projeto) com "coisas que pudessem dar jeito". Os itens foram escolhidos pelo Claude, só com ações que a app já tinha; a lista está em docs/product/use-cases.md. Na Biblioteca, o dono pediu depois um só "Designs" com Identidades e Estruturas num submenu ao lado.
+- "Novo terminal" pede sempre o projeto (ou usa o que está no ecrã): vindo de outra página, os Terminais abrem no primeiro projeto com terminais, e um "Novo terminal" sem nome iria parar a um projeto qualquer.
+- "Abrir em separador novo" está em todos, porque o menu substitui o do browser num link.
+- Os pedidos vão em `location.state.request` e cumprem-se uma vez, pela chave da navegação: recarregar não os repete, e o StrictMode não abre dois terminais.
+- Testado: `tsc -b` e eslint limpos; `nav-menu` 45/45 (novo; reabrir parados, abrir candidatura e a criação aberta com respostas simuladas) e os cenários vizinhos verdes. O `upwork-menu` estava partido desde o redesenho de 2026-12-06 (`b816985`): procurava o texto antigo do modal "Criar projeto"; corrigido.
+- Files: frontend/src/components/navigation/NavContextMenu.tsx (novo), frontend/src/hooks/useNavRequest.ts (novo), frontend/src/types/navigation.ts (novo), frontend/src/layouts/AppLayout.tsx, frontend/src/pages/{TerminalsPage,ProjectsPage,LibraryPage,UpworkPage}.tsx, scripts/verify/{nav-menu.mjs (novo),upwork-menu.mjs}, docs/{code-map,commands}.md, docs/product/use-cases.md, docs/skills/references/design/tables-and-lists.md
+- Item original do ToDo: nenhum (pedido direto, 2026-12-11)
+
+## 2026-12-11 — A ficha do projeto abre-se em qualquer página
+
+- Pedido direto do dono: "Ver ficha" no menu da navegação mudava para a página Projetos e só depois abria o drawer. O drawer passou para o `AppLayout` (`ProjectInfosProvider`) e abre-se por cima de onde se está; a página Projetos lê a mesma lista, por isso o que se grava aparece logo no cartão.
+- As fichas só se leem quando se consultam: na página Projetos todas, noutra página só com o drawer aberto, e aí só esse projeto sincroniza do git (ADR 0035: perguntar ao remote na consulta, não em cada foco da janela em toda a app).
+- Enquanto a ficha não foi lida não se pode editar. Uma releitura falhada depois disso não tapa o que está no ecrã. Nos Terminais, o Esc com um drawer aberto deixou de sair também do terminal ampliado (corrigido no código, sem cenário próprio).
+- Saiu o `location.state.projectPath` da página Projetos: ninguém o usava e o `openProjectInfo` substitui-o (incluindo para o ícone ⓘ que a spec deixou para a segunda fase).
+- Testado: `tsc -b` e eslint limpos; `nav-menu` 49/49 (ver, editar e gravar a partir da Biblioteca; leitura falhada e recuperada) e os cenários da ficha verdes (números em docs/commands.md).
+- Files: frontend/src/contexts/{ProjectInfosContext.tsx,projectInfosContextValue.ts} (novos), frontend/src/hooks/useSharedProjectInfos.ts (novo), frontend/src/hooks/useProjectInfos.ts, frontend/src/components/projects/ProjectInfoDrawer.tsx, frontend/src/components/navigation/NavContextMenu.tsx, frontend/src/layouts/AppLayout.tsx, frontend/src/pages/{ProjectsPage,TerminalsPage}.tsx, frontend/src/types/navigation.ts, scripts/verify/{nav-menu,project-drawer}.mjs, docs/{code-map,commands}.md, docs/product/use-cases.md, docs/features/informacao-dos-projetos.md, docs/skills/references/design/drawers-and-modals.md
+- Item original do ToDo: nenhum (pedido direto, 2026-12-11)
