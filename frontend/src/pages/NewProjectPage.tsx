@@ -2,9 +2,9 @@ import { CodeOutlined, MobileOutlined } from '@ant-design/icons';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Button, Input, Spin, Tooltip } from 'antd';
 import { isAxiosError } from 'axios';
-import { type ReactNode, createContext, useCallback, useContext, useEffect, useState } from 'react';
+import { type ReactNode, createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Controller, useForm } from 'react-hook-form';
+import { Controller, useForm, useWatch } from 'react-hook-form';
 import { useNavigate } from 'react-router';
 import { z } from 'zod';
 import { FieldError } from '@/components/common/FieldError';
@@ -12,11 +12,13 @@ import { PageHeader as SharedPageHeader } from '@/components/common/PageHeader';
 import { Markdown } from '@/components/common/Markdown';
 import { ContinueInAppModal } from '@/components/guided/ContinueInAppModal';
 import { FocusConversation } from '@/components/guided/FocusConversation';
+import { IdeaAnimation } from '@/components/guided/IdeaAnimation';
 import { GuidedModeSelect, GuidedStatusTag } from '@/components/guided/GuidedConversation';
 import { ErrorHandler } from '@/errors/errorHandler';
 import { useConfirm } from '@/hooks/useConfirm';
 import { useGuidedAct } from '@/hooks/useGuidedAct';
 import { useGuidedSession } from '@/hooks/useGuidedSession';
+import { useTypedPlaceholder } from '@/hooks/useTypedPlaceholder';
 import { getCurrentCreation, openCreatedProject, startCreation } from '@/services/creationService';
 import { continueInClaudeApp, removeGuided, resumeGuided, revealGuided, sendGuidedMessage } from '@/services/guidedService';
 import type { GuidedView } from '@/types/guided';
@@ -44,9 +46,26 @@ function PageHeader({ title, extra }: { title: ReactNode; extra?: ReactNode }) {
   return slot ? createPortal(<SharedPageHeader kicker="Novo projeto" title={title} actions={extra} />, slot) : null;
 }
 
+/** O que o campo vazio vai escrevendo, a seguir a "Uma app para": temas diferentes, para dar ideia do que cabe ali. */
+const EXAMPLES = [
+  'marcar aulas no ginásio',
+  'gerir as encomendas da loja',
+  'dividir despesas com amigos',
+  'organizar os turnos do restaurante',
+  'acompanhar as consultas do veterinário',
+  'planear as refeições da semana',
+  'mostrar ao cliente como vai a obra',
+  'reservar as salas da escola',
+];
+
 /** Estado 1 (spec §4.4): a descrição livre e **Começar**. */
 function StartForm({ onStarted, onConflict }: { onStarted: (view: GuidedView) => void; onConflict: () => void }) {
   const form = useForm<BriefValues>({ resolver: zodResolver(briefSchema), defaultValues: { description: '' } });
+  const description = useWatch({ control: form.control, name: 'description' });
+  const formRef = useRef<HTMLFormElement>(null);
+  useTypedPlaceholder(formRef, description === '', 'Uma app para', EXAMPLES);
+  // O campo já nasce com foco, por isso o foco não diz que se vai escrever: diz o clique.
+  const [clicked, setClicked] = useState(false);
   const [busy, setBusy] = useState(false);
   const submit = form.handleSubmit(async ({ description }) => {
     setBusy(true);
@@ -66,7 +85,8 @@ function StartForm({ onStarted, onConflict }: { onStarted: (view: GuidedView) =>
   });
 
   return (
-    <form className="mx-auto max-w-[680px] pt-[9vh] flex flex-col gap-5" onSubmit={(event) => void submit(event)} noValidate data-start-form>
+    <form ref={formRef} className="mx-auto max-w-[680px] pt-[clamp(40px,calc(100vh_-_520px),400px)] flex flex-col gap-5" onSubmit={(event) => void submit(event)} noValidate data-start-form>
+      <IdeaAnimation writing={clicked || description !== ''} length={description.trim().length} />
       <PageHeader title="Descrever a ideia" />
       <span className="focus-up font-mono text-[12px] text-accent" aria-hidden>
         01 →
@@ -84,6 +104,11 @@ function StartForm({ onStarted, onConflict }: { onStarted: (view: GuidedView) =>
               variant="borderless"
               className="idea-input"
               autoFocus
+              onPointerDown={() => setClicked(true)}
+              onBlur={() => {
+                field.onBlur();
+                setClicked(false);
+              }}
               autoSize={{ minRows: 3, maxRows: 16 }}
               maxLength={8000}
               showCount
@@ -321,6 +346,8 @@ export function NewProjectPage() {
 
   return (
     <HeaderSlot.Provider value={headerSlot}>
+      {/* relative + isolate: a animação da primeira etapa ocupa a página toda, por trás do conteúdo. */}
+      <div className="relative isolate min-h-full">
       <div ref={setHeaderSlot} className="sticky top-0 z-20" />
       <div className="mx-auto max-w-[1000px] px-6 pt-6 pb-10">
         {current === undefined ? (
@@ -332,6 +359,7 @@ export function NewProjectPage() {
         ) : (
           <CreationSession key={current.id} id={current.id} onGone={reload} />
         )}
+      </div>
       </div>
     </HeaderSlot.Provider>
   );

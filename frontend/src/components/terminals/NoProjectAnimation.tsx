@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { cssToken } from "@/components/common/particles";
 
 type NoProjectAnimationProps = {
   /** Atalho do seletor de projeto, já formatado — só para a legenda; a animação não tem nenhuma ação. */
@@ -256,12 +257,6 @@ function geometry(w: number, h: number): Geometry {
       ];
     },
   };
-}
-
-function cssToken(name: string): string {
-  return getComputedStyle(document.documentElement)
-    .getPropertyValue(name)
-    .trim();
 }
 
 function rgbOf(hex: string): Rgb {

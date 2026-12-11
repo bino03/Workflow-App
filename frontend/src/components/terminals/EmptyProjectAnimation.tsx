@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { type Draw, type Point, cssToken, rnd, sampleShape } from '@/components/common/particles';
 
 type EmptyProjectAnimationProps = {
   projectName: string;
@@ -6,9 +7,7 @@ type EmptyProjectAnimationProps = {
   newTerminalHint: string | null;
 };
 
-type Point = { x: number; y: number };
 type Particle = { x: number; y: number; vx: number; vy: number; tx: number; ty: number; group: number; stiff: number; seed: number };
-type Draw = (o: CanvasRenderingContext2D, w: number, h: number) => void;
 
 const MARK_PATH = 'M3 12h6M9 12c4 0 5-6 9-6M9 12h9M9 12c4 0 5 6 9 6';
 const HOLD_MS = 3800;
@@ -62,38 +61,6 @@ const drawPrompt: Draw = (o, w, h) => {
 };
 
 const SHAPES: Draw[] = [drawMark, drawPanes, drawPrompt];
-
-const rnd = (a: number, b: number) => a + Math.random() * (b - a);
-
-/** Desenha a forma num canvas fora do ecrã e devolve os pontos opacos, baralhados. */
-function sampleShape(draw: Draw, w: number, h: number): Point[] {
-  const off = document.createElement('canvas');
-  off.width = Math.max(1, Math.round(w));
-  off.height = Math.max(1, Math.round(h));
-  const o = off.getContext('2d');
-  if (!o) return [];
-  // Máscara fora do ecrã: só o alfa conta, esta cor nunca aparece.
-  o.fillStyle = 'white';
-  o.strokeStyle = 'white';
-  o.lineCap = 'round';
-  draw(o, w, h);
-  const data = o.getImageData(0, 0, off.width, off.height).data;
-  const step = w > 500 ? 3 : 2.5;
-  const points: Point[] = [];
-  for (let y = 0; y < off.height; y += step) {
-    for (let x = 0; x < off.width; x += step) {
-      if ((data[(Math.floor(y) * off.width + Math.floor(x)) * 4 + 3] ?? 0) > 110) points.push({ x, y });
-    }
-  }
-  return points
-    .map((p) => ({ p, k: Math.random() }))
-    .sort((a, b) => a.k - b.k)
-    .map(({ p }) => p);
-}
-
-function cssToken(name: string): string {
-  return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
-}
 
 /** O hex do token com alfa — o rasto é o fundo a apagar devagar o fotograma anterior. */
 function withAlpha(hex: string, alpha: number): string {

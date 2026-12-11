@@ -116,7 +116,103 @@ try {
   check('start: the field has focus', await page.evaluate(`document.activeElement?.id === 'new-project-description'`));
   const lit = `getComputedStyle(document.querySelector('.idea-input')).borderBottomColor === 'rgb(168, 143, 255)'`;
   check('start: the field lights its line in the accent while focused', await page.waitFor(lit, 2000), await page.evaluate(`getComputedStyle(document.querySelector('.idea-input')).borderBottomColor`));
-  await shot('d-1-start-empty');
+  // The animation of the first step: shapes over the question; on a click they fall into the field's line; writing
+  // lifts them again and builds a window, piece by piece.
+  const canvas = `document.querySelector('[data-idea-animation]')`;
+  const state = `${canvas}?.dataset.ideaAnimation`;
+  // How many lit canvas pixels: over the question, and on the field's line.
+  const lights = () => page.evaluate(`(() => {
+    const c = ${canvas}, o = c.getBoundingClientRect(), k = c.width / o.width, x = c.getContext('2d');
+    const line = document.querySelector('.idea-input').getBoundingClientRect(), h2 = document.querySelector('[data-start-form] h2').getBoundingClientRect();
+    const count = (l, t, w, h) => { const d = x.getImageData(l * k, t * k, w * k, h * k).data; let n = 0, sum = 0; for (let i = 3; i < d.length; i += 4) { if (d[i] > 110) n++; sum = (sum + i * d[i]) % 1e9; } return { n, sum }; };
+    const soft = (l, t, w, h) => { const d = x.getImageData(l * k, t * k, w * k, h * k).data; let sum = 0; for (let i = 3; i < d.length; i += 4) if (d[i] < 90) sum += d[i]; return Math.round(sum / 1000); };
+    return { glow: soft(o.width / 2 - 250, 40, 500, h2.top - o.top - 100), above: count(0, 0, o.width, h2.top - o.top - 40), line: count(line.left - o.left, line.bottom - o.top - 12, line.width, 16) };
+  })()`);
+  check('animation: idle while the field is empty, although it has focus', await page.waitFor(`${state} === 'idle'`, 3000));
+  // Windows at 125%: the page's height is not a whole number of device pixels, and nothing may pile up on the last row.
+  await page.send('Emulation.setDeviceMetricsOverride', { width: 1536, height: 730, deviceScaleFactor: 1.25, mobile: false });
+  await page.navigate(`${instance.base}/new-project`);
+  await page.waitFor(`!!${canvas}`);
+  await sleep(6000);
+  const edge = await page.evaluate(`(() => { const c = ${canvas}, h = c.getBoundingClientRect().height * devicePixelRatio, d = c.getContext('2d').getImageData(0, c.height - 1, c.width, 1).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 20) n++; return { lit: n, of: c.width, h }; })()`);
+  check('animation: at 125% no line of light piles up at the bottom', edge.h % 1 !== 0 && edge.lit < edge.of * 0.02, JSON.stringify(edge));
+  await page.send('Emulation.clearDeviceMetricsOverride');
+  // Opening the page: the dots come from all of it, not from a block in the middle. Counted per fifth of the width.
+  await page.navigate(`${instance.base}/new-project`);
+  await page.waitFor(`!!${canvas}`);
+  await sleep(450);
+  const spread = await page.evaluate(`(() => {
+    const c = ${canvas}, x = c.getContext('2d'), W = c.width, H = c.height, n = (l, t, w, h) => { const d = x.getImageData(l, t, w, h).data; let k = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 80) k++; return k; };
+    return { columns: [0, 1, 2, 3, 4].map((i) => n(W * i / 5, 0, W / 5, H)), rows: [0, 1, 2].map((i) => n(0, H * i / 3, W, H / 3)) };
+  })()`);
+  await page.send('Page.captureScreenshot', { format: 'png' }).then(({ data }) => writeFileSync(join(shots, 'd-1-open.png'), Buffer.from(data, 'base64')));
+  check('animation: on opening, the dots are spread over the whole page', [spread.columns, spread.rows].every((l) => Math.min(...l) > 20 && Math.max(...l) < Math.min(...l) * 2), JSON.stringify(spread));
+  check('animation: behind the content, no pointer events, hidden from readers', await page.evaluate(`(() => { const s = getComputedStyle(${canvas}); return s.pointerEvents === 'none' && s.zIndex === '-10' && ${canvas}.getAttribute('aria-hidden') === 'true'; })()`));
+  check('animation: covers the page and adds no scroll', await page.evaluate(`(() => { const m = document.querySelector('main'), r = ${canvas}.getBoundingClientRect(); return Math.abs(r.width - m.clientWidth) < 2 && Math.abs(r.height - m.clientHeight) < 2 && m.scrollHeight <= m.clientHeight; })()`), await page.evaluate(`(() => { const m = document.querySelector('main'); return m.scrollHeight + ' in ' + m.clientHeight; })()`));
+  // The empty field writes examples of different themes by itself.
+  const hint = `document.querySelector('#new-project-description').placeholder`;
+  const themes = ['marcar aulas no ginásio', 'gerir as encomendas da loja'];
+  check('examples: the field writes one', await page.waitFor(`${hint} === 'Uma app para ${themes[0]}'`, 6000), await page.evaluate(hint));
+  check('examples: … and then another theme', await page.waitFor(`${hint} === 'Uma app para ${themes[1]}'`, 9000), await page.evaluate(hint));
+  await page.waitFor(`!!${canvas}`);
+  for (const [i, name] of ['bulb', 'window', 'phone'].entries()) {
+    await sleep(i === 0 ? 2600 : 5500);
+    await shot(`d-1-start-${name}`);
+  }
+  const shape = await lights();
+  await sleep(300);
+  check('animation: a shape over the question, moving', shape.above.n > 1500 && (await lights()).above.sum !== shape.above.sum, JSON.stringify(shape));
+  const spot = JSON.parse(await page.evaluate(`(() => { const r = document.querySelector('#new-project-description').getBoundingClientRect(); return JSON.stringify({ x: r.left + 200, y: r.top + 30 }); })()`));
+  for (const type of ['mousePressed', 'mouseReleased']) await page.send('Input.dispatchMouseEvent', { type, ...spot, button: 'left', clickCount: 1 });
+  check('animation: a click on the field starts the writing state', await page.waitFor(`${state} === 'writing'`, 2000));
+  // Mid-fall: full-brightness pixels inside the text box.
+  const boxed = () => page.evaluate(`(() => { const c = ${canvas}, o = c.getBoundingClientRect(), k = c.width / o.width, r = document.querySelector('#new-project-description').getBoundingClientRect(); const d = c.getContext('2d').getImageData((r.left - o.left) * k, (r.top - o.top) * k, r.width * k, (r.height - 14) * k).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 180) n++; return n; })()`);
+  let bright = 0;
+  for (let i = 0; i < 16; i++) {
+    bright = Math.max(bright, await boxed());
+    await sleep(60);
+  }
+  await page.send('Page.captureScreenshot', { format: 'png' }).then(({ data }) => writeFileSync(join(shots, 'd-1-write-falling.png'), Buffer.from(data, 'base64')));
+  await sleep(700);
+  await sleep(1200);
+  const fallen = await lights();
+  check('animation: the dots keep their brightness behind the text', bright > 60, String(bright));
+  check('animation: … the shape has fallen into the line', fallen.above.n < shape.above.n * 0.1 && fallen.line.n > shape.line.n + 300, JSON.stringify({ shape, fallen }));
+  await shot('d-1-write-line');
+  const words = 'Uma app para o ginásio marcar aulas, com lista de espera. ';
+  await page.type('#new-project-description', words);
+  await sleep(1600);
+  const some = await lights();
+  await shot('d-1-write-some');
+  await page.type('#new-project-description', words + words);
+  await sleep(1600);
+  const whole = await lights();
+  const typed = await page.evaluate(hint);
+  await shot('d-1-write-whole');
+  check('animation: writing builds the window, piece by piece', some.above.n > fallen.above.n + 300 && whole.above.n > some.above.n + 300, JSON.stringify([fallen.above.n, some.above.n, whole.above.n]));
+  check('animation: … with the particles of the line', whole.line.n < fallen.line.n, JSON.stringify([fallen.line.n, whole.line.n]));
+  await page.key('a', 'KeyA', 2, 65);
+  await page.key('Backspace', 'Backspace', 0, 8);
+  await page.waitFor(`document.querySelector('#new-project-description').value === ''`, 2000);
+  await sleep(1600);
+  const erased = await lights();
+  check('animation: erasing sends them back to the line', erased.above.n < whole.above.n * 0.15 && (await page.evaluate(state)) === 'writing', JSON.stringify(erased));
+  check('examples: they stop while there is text', typed === 'Uma app para…', typed);
+  await page.evaluate(`document.activeElement.blur()`);
+  await sleep(250);
+  const leaving = await lights();
+  await shot('d-1-write-back');
+  await sleep(2200);
+  const back = await lights();
+  check('animation: the light comes with the dots, not before them', leaving.glow < erased.glow + (back.glow - erased.glow) * 0.15 && back.glow > erased.glow * 1.5, JSON.stringify([erased.glow, leaving.glow, back.glow]));
+  check('animation: leaving the empty field goes back to the shapes', await page.waitFor(`${state} === 'idle'`, 2000));
+  await page.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
+  await sleep(500);
+  const stillShape = await lights();
+  await sleep(500);
+  check('animation: reduced motion shows a shape, still', stillShape.above.n > 1500 && (await lights()).above.sum === stillShape.above.sum, JSON.stringify(stillShape));
+  await page.send('Emulation.setEmulatedMedia', { features: [] });
+  await page.evaluate(`document.querySelector('#new-project-description').focus()`);
   await page.key('Enter', 'Enter', 2, 13);
   check('start: Ctrl+Enter empty shows the error, sends nothing', (await page.waitFor(`${bodyText}.includes('Descreve a app que queres criar.')`)) && sent.length === 0);
   await page.type('#new-project-description', 'Uma app para o ginásio marcar aulas, com lista de espera.');
@@ -124,6 +220,8 @@ try {
   await page.key('Enter', 'Enter', 2, 13);
   check('start: Ctrl+Enter starts the creation', await page.waitFor(`${bodyText}.includes('A criar o projeto')`, 6000), JSON.stringify(sent));
   check('start: with the description', sent[0]?.[0] === 'start' && sent[0][1].description.startsWith('Uma app para o ginásio'));
+
+  check('animation: gone after starting', await page.waitFor(`!${canvas}`, 3000));
 
   // 2. Working: the breathing dot, the progress, the timeline.
   check('working: the breathing card', await page.waitFor(`!!document.querySelector('[data-focus-working] .focus-breathe')`, 6000));

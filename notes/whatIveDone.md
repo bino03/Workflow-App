@@ -1484,3 +1484,48 @@ Guardar o verbatim importa: vários bullets são vagos, e o log preserva o que f
 - Testado: `tsc -b` e eslint limpos; `nav-menu` 49/49 (ver, editar e gravar a partir da Biblioteca; leitura falhada e recuperada) e os cenários da ficha verdes (números em docs/commands.md).
 - Files: frontend/src/contexts/{ProjectInfosContext.tsx,projectInfosContextValue.ts} (novos), frontend/src/hooks/useSharedProjectInfos.ts (novo), frontend/src/hooks/useProjectInfos.ts, frontend/src/components/projects/ProjectInfoDrawer.tsx, frontend/src/components/navigation/NavContextMenu.tsx, frontend/src/layouts/AppLayout.tsx, frontend/src/pages/{ProjectsPage,TerminalsPage}.tsx, frontend/src/types/navigation.ts, scripts/verify/{nav-menu,project-drawer}.mjs, docs/{code-map,commands}.md, docs/product/use-cases.md, docs/features/informacao-dos-projetos.md, docs/skills/references/design/drawers-and-modals.md
 - Item original do ToDo: nenhum (pedido direto, 2026-12-11)
+
+## 2026-12-11 — Animação por trás da primeira etapa do Novo projeto
+
+- Pedido direto do dono: uma pequena animação por trás do "Conta-me a ideia.", sempre presente enquanto não se escreve nada. É um canvas da família das animações dos Terminais: pó a pairar e a ideia a passar de lâmpada a janela e a telemóvel. À primeira letra desvanece e deixa de gastar CPU; volta se o campo ficar vazio.
+- As formas ficam no espaço livre por baixo do formulário, e não por trás do texto, para a leitura não sofrer. Só o pó passa por trás.
+- `cssToken` e a amostragem de formas passaram para `common/particles.ts`, em vez de uma terceira cópia.
+- Testado: `tsc -b` e eslint limpos; `new-project-focus` 42/42 (tapa a página sem criar scroll, mexe, não apanha cliques, sai ao escrever e para, volta, movimento reduzido); `project-switcher` 40/40, `guided-index` 66/66 e `smoke` 6/6.
+- Files: frontend/src/components/guided/IdeaAnimation.tsx (novo), frontend/src/components/common/particles.ts (novo), frontend/src/components/terminals/{EmptyProjectAnimation,NoProjectAnimation}.tsx, frontend/src/pages/NewProjectPage.tsx, scripts/verify/new-project-focus.mjs, docs/skills/references/design/tokens-and-colors.md, docs/{code-map,commands}.md
+- Item original do ToDo: nenhum (pedido direto, 2026-12-11)
+
+## 2026-12-11 — A animação do Novo projeto cresce e continua ao escrever
+
+- O dono comparou cinco animações no artefacto [Animações do Novo projeto](https://claude.ai/artifact/1xHhMtYmAz7z6fqQ8YbNFd) e ficou com a primeira (Formas), por cima da pergunta e não por baixo do botão, maior e com mais destaque. Pediu também que continuasse depois de clicar para escrever.
+- Ao clicar, a forma cai para a linha do campo e corre por ela; ao escrever, as mesmas partículas sobem e constroem uma janela peça a peça, completa aos 160 caracteres. Ocupa o espaço que ficaria vazio por cima da pergunta. Substitui o "desvanece à primeira letra" da entrada anterior.
+- O que conta é o clique ou o texto, não o foco: o campo já nasce com foco, e com ele a animação nunca se via.
+- Cada partícula tem a sua viagem e parte de onde está, por isso clicar a meio de uma transição não dá saltos. O campo a crescer não refaz as formas.
+- Apanhado pelos testes (1 em cada 3 corridas): ao carregar em Começar, o ResizeObserver disparava com o formulário já fora da página e a medida inválida dava erro no canvas.
+- Testado: `tsc -b` e eslint limpos; new-project-focus 45/45 em seis corridas seguidas depois da correção; smoke 6/6. Sem cenário próprio: a janela baixa (só pó e linha) e o movimento reduzido a escrever.
+- Files: frontend/src/components/guided/IdeaAnimation.tsx, frontend/src/pages/NewProjectPage.tsx, scripts/verify/new-project-focus.mjs, docs/skills/references/design/tokens-and-colors.md, docs/{code-map,commands}.md
+- Item original do ToDo: nenhum (pedido direto, 2026-12-11)
+
+## 2026-12-11 — Novo projeto: exemplos no campo e a luz a sair dos pontos
+
+- O dono quis também a ideia dos "Exemplos" do artefacto: o campo vazio escreve sozinho "Uma app para …" e vai mudando de tema (oito). Para assim que há texto. Escreve no placeholder pelo DOM, para não redesenhar o formulário 20 vezes por segundo.
+- **Bug visto pelo dono:** ao sair do campo vazio, a luz acendia-se no sítio da forma antes de os pontos lá chegarem. O halo era um gradiente fixo com o seu próprio tempo. Agora a luz é uma cópia pequena e desfocada dos pontos, por isso não pode estar onde eles não estão.
+- Da mesma família, vistos nas capturas: os pontos mudavam de brilho num corte a direito ao passar para trás do texto (agora esbatem aos poucos), e podiam saltar de uma ponta da linha para a outra a meio da viagem.
+- Testado: `tsc -b` e eslint limpos; `new-project-focus` 49/49 (novo: os exemplos mudam de tema e param com texto; a luz não chega antes dos pontos), três corridas seguidas.
+- Files: frontend/src/hooks/useTypedPlaceholder.ts (novo), frontend/src/components/guided/IdeaAnimation.tsx, frontend/src/pages/NewProjectPage.tsx, scripts/verify/new-project-focus.mjs, docs/skills/references/design/tokens-and-colors.md, docs/commands.md
+- Item original do ToDo: nenhum (pedido direto, 2026-12-11)
+
+## 2026-12-11 — Novo projeto: pontos com o mesmo brilho em todo o lado e a entrada pela página toda
+
+- Pedido do dono: os pontos mudavam de cor por trás da caixa de texto, e ao abrir a página nasciam num retângulo a meio. A caixa já era transparente; a diferença era o esbatimento por trás do texto, posto de propósito para a leitura, que parecia um fundo. Saiu.
+- Na entrada, os pontos espalham-se por toda a página menos a barra, e para lá das margens, por isso ficam mais ralos e não se vê onde acabam. Aparecem aos poucos e demoram mais a juntar-se.
+- Testado: `tsc -b` e eslint limpos; new-project-focus 51/51 em duas corridas (numa terceira a instância de teste não arrancou, a falha intermitente já conhecida).
+- Files: frontend/src/components/guided/IdeaAnimation.tsx, scripts/verify/new-project-focus.mjs, docs/skills/references/design/tokens-and-colors.md
+- Item original do ToDo: nenhum (pedido direto, 2026-12-11)
+
+## 2026-12-11 — Novo projeto: a linha clara no fundo do ecrã
+
+- **Bug visto pelo dono:** uma linha de 1 píxel, com bocados roxos, colada à barra de estado. Só com o Windows a 125% ou 150%: a altura da página não dá um número inteiro de píxeis, o `clearRect` só limpava metade da última linha, e a luz dos pontos acumulava-se ali. O dono reparou que crescia com a inatividade e que o zoom a fazia desaparecer (o zoom refaz o canvas). Limpa-se agora o canvas inteiro em píxeis próprios, o que vale para qualquer escala ou zoom; três minutos parado a 125%, no tamanho que dava a linha (842,5 px), com a última linha sempre a zero.
+- As capturas dos cenários são a 100% e por isso nunca o mostraram. O `new-project-focus` passou a medir também a 125%.
+- Testado: tsc -b e eslint limpos; a verificação nova falha na versão antiga (1920 de 1920 píxeis acesos) e passa na corrigida; píxeis reais medidos a 110%, 125% e 150%; new-project-focus 52/52.
+- Files: frontend/src/components/guided/IdeaAnimation.tsx, scripts/verify/new-project-focus.mjs
+- Item original do ToDo: nenhum (pedido direto, 2026-12-11)

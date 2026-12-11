@@ -217,7 +217,7 @@ A elevação faz-se **por luminosidade**. A sombra só aparece em overlays.
 --wfa-ease-exit: cubic-bezier(.4,0,1,1);      /* saídas */
 ```
 
-Há três animações contínuas: o arco "a trabalhar", a **animação do projeto sem terminais**
+Há quatro animações contínuas: o arco "a trabalhar", a **animação do projeto sem terminais**
 (`components/terminals/EmptyProjectAnimation.tsx`, 2026-11-28). Esta é um canvas onde ~1000 partículas se montam,
 em ciclo, na marca, em três painéis e no prompt `>_`. É só decorativa e não tem ação: abrir um terminal faz-se na lateral.
 Lê as cores dos tokens com `getComputedStyle` (accent, accent-300, accent-500, bg), sem hex, e pausa fora de vista
@@ -228,6 +228,17 @@ como o destaque do seletor, e a escolhida, que vem para o centro e abre-se. Só 
 que a distingue da do projeto vazio. Não tem molas nem explosões: cada transição é uma curva com easing, e as formas
 são geradas por comprimento de arco. Com movimento reduzido fica parada na fila, com a terceira pasta escolhida.
 Proposta escolhida em [Escolher projeto 2](https://claude.ai/artifact/ReF5T9NotPAVziue7Dthi3).
+A quarta é a da **primeira etapa do Novo projeto** (`components/guided/IdeaAnimation.tsx`, 2026-12-11): pó a pairar por
+trás da página e, por cima da pergunta, a ideia a ganhar forma (lâmpada, janela, telemóvel). A luz à volta é uma
+cópia pequena e desfocada dos próprios pontos, e não um halo fixo, que acendia antes de eles chegarem. Ao clicar no
+campo ou ao escrever, continua com as mesmas partículas: a forma cai para a linha do campo e corre por ela, e o texto leva-as
+de volta para cima a construir a janela peça a peça (completa aos 160 caracteres; apagar devolve-as à linha). O campo nasce
+com foco, por isso o foco sozinho não a muda. Ao abrir a página, os pontos vêm de toda ela
+(e de fora das margens). O brilho é o mesmo por trás do texto: esbatê-los ali parecia um fundo na caixa. Se a janela for baixa demais para
+as formas, ficam só o pó e a linha. Com movimento reduzido cada estado aparece parado. Enquanto está vazio, o campo
+escreve sozinho exemplos de temas diferentes ("Uma app para marcar aulas no ginásio"; `hooks/useTypedPlaceholder.ts`).
+Escolhida entre cinco em [Animações do Novo projeto](https://claude.ai/artifact/1xHhMtYmAz7z6fqQ8YbNFd).
+O que as animações em canvas partilham (ler tokens, amostrar formas) está em `components/common/particles.ts`.
 As propostas que ficaram de fora estão em [Terminais vazios](https://claude.ai/artifact/R76exoSfjQvNV1LKEqqpZt) e
 [Terminais vazios 2](https://claude.ai/artifact/45wDoaH1nUmWVtYx4VYbVp). Com **`prefers-reduced-motion`**, não há deslizes
 nem rotação: a do projeto vazio mostra a marca montada e parada, a de nenhum projeto as pastas paradas, o arco fica parado e os drawers aparecem por opacidade.
