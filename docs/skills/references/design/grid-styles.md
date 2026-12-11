@@ -68,9 +68,9 @@ terminal".
 
 ### Cabeçalho comum (2026-11-13)
 
-A linha "[projeto ▾] · Terminais · N abertos" + contagens é o `TerminalsHeader.tsx` (desde 2026-11-21 uma linha de
-`--wfa-header-height` em `surface-1`, como o `PageHeader`: kicker + "N abertos" a 13 px; controlos a `CONTROL_HEIGHT`), desenhado pela página por cima da grelha
-**e** do foco dividido (o `TerminalGrid` é só o contentor) — trocar de modo não mexe no layout. À esquerda, antes de tudo, o **nome do projeto ativo** (2026-11-22): um `<button>` sem caixa nem fundo — o ícone do estado mais urgente do projeto (`summarizeActivity` + `StateIcon`, o mesmo do nome na lateral; sem activity, nenhum), o nome em `text-1` com elipse (máx. 260 px) e um `▾` em `text-2` — seguido de um `·` em `text-3`. Fica sempre visível (lateral aberta ou fechada, foco e grelha) e abre o seletor de projeto, como o `Alt+B` e o nome na lateral (`aria-label` e `title` "Mudar de projeto (Alt+B)", com a bind real); sem projeto ativo não aparece. À direita, o
+A barra dos Terminais é o `TerminalsHeader.tsx` (desde 2026-11-21 uma linha de
+`--wfa-header-height` em `surface-1`, como o `PageHeader`; controlos a `CONTROL_HEIGHT`; sem "Terminais · N abertos" nem contagens desde 2026-12-11: cada terminal tem o seu ícone de estado), desenhado pela página por cima da grelha
+**e** do foco dividido (o `TerminalGrid` é só o contentor) — trocar de modo não mexe no layout. À esquerda, o **nome do projeto ativo** (2026-11-22), **só com a lateral fechada** (2026-12-11; aberta, já o diz ela): um `<button>` sem caixa nem fundo — o ícone do estado mais urgente do projeto (`summarizeActivity` + `StateIcon`, o mesmo do nome na lateral; sem activity, nenhum), o nome em `text-1` com elipse (máx. 260 px) e um `▾` em `text-2`. Igual no foco e na grelha; abre o seletor de projeto, como o `Alt+B` e o nome na lateral (`aria-label` e `title` "Mudar de projeto (Alt+B)", com a bind real); sem projeto ativo não aparece. A barra fica montada mesmo vazia (foco com a lateral aberta), para abrir e fechar a lateral não mudar a altura dos terminais. À direita, o
 seletor de grelha (só na grelha, e não com um ampliado). O Correr/Parar (`AppRunControl`) saiu daqui a 2026-11-30
 para as **"Ações rápidas"** da lateral, por cima do "Novo terminal": kicker em `text-3` com o estado à direita (formas
 do [[tokens-and-colors]] §3, mono 11 px; `--wfa-state-err` num erro) e mosaicos de 52 px (a correr, só dois: Parar, que pede `useConfirm()`, e Abrir a porta do frontend — ADR 0042; ícone por cima do rótulo,

@@ -235,6 +235,12 @@ export function TerminalsPage() {
 
   const projects = useMemo(() => joinProjects(registry, terminals, favorites), [registry, terminals, favorites]);
   const names = useMemo(() => displayNames(projects), [projects]);
+  /** O nome num aviso: com o projeto, quando não é o ativo ("Terminal 1" sozinho não diria de onde vem). */
+  const nameInNotice = (id: string) => {
+    const project = projects.find((p) => p.terminals.some((t) => t.id === id));
+    const name = names.get(id) ?? 'O terminal';
+    return project && project.path !== activePath ? `${name} (${project.name})` : name;
+  };
   const grid = layout === 'grid';
 
   // "Ver terminal" de uma importação (ADR 0019) chega com o id no estado da navegação — a página monta de novo.
@@ -563,7 +569,7 @@ export function TerminalsPage() {
   const reopenOne = async (id: string, accountId?: string) => {
     const view = await reopen(id, paneSize(false), accountId);
     if (view.freshSession) {
-      notificationService.info('Conversa nova', `${names.get(id) ?? 'O terminal'} não tinha conversa gravada — começou uma sessão nova.`);
+      notificationService.info('Conversa nova', `${nameInNotice(id)} não tinha conversa gravada — começou uma sessão nova.`);
     }
   };
 
@@ -881,7 +887,7 @@ export function TerminalsPage() {
   const handleExit = (id: string, code: number) => {
     markExited(id, code);
     if (!visibleIds.includes(id)) {
-      notificationService.action(`${names.get(id)} terminou`, 'A sessão ficou gravada.', {
+      notificationService.action(`${nameInNotice(id)} terminou`, 'A sessão ficou gravada.', {
         label: 'Reabrir',
         onClick: () => {
           selectTerminal(id);
@@ -918,7 +924,6 @@ export function TerminalsPage() {
     return (
     <TerminalPane
       terminal={terminal}
-      name={names.get(terminal.id) ?? ''}
       paneNumber={(shortcutIndex.get(terminal.id) ?? 0) + 1}
       viewAction={viewAction}
       viewIcon={viewIconFor(viewAction.label)}
@@ -1026,7 +1031,7 @@ export function TerminalsPage() {
         {!error && (
           <TerminalsHeader
             terminals={activeTerminals}
-            projectName={activeProject?.name ?? null}
+            projectName={sidebarCollapsed ? (activeProject?.name ?? null) : null}
             onOpenSwitcher={() => setSwitcherOpen((open) => !open)}
             switcherOpen={switcherOpen}
             switcherHint={switcherHint}

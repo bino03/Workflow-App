@@ -62,7 +62,7 @@ page.on('Fetch.requestPaused', ({ requestId, request }) => {
 });
 
 const create = async (cwd, label) => (await page.api('POST', '/terminals', { cwd, mode: 'new', label, ...size })).body;
-const headerLine = async () => page.evaluate(`[...${header}.children].slice(0, 2).map((e) => e.innerText.replace(/\\s+/g, ' ').trim()).join(' | ')`);
+const headerBox = async () => JSON.stringify(await page.evaluate(`(({ y, height }) => ({ y, height }))(${header}.getBoundingClientRect())`));
 
 try {
   check('login', await login(page, instance));
@@ -76,8 +76,8 @@ try {
   // ── Focus mode (the default) ──
   await openProject(page, BETA);
   await page.evaluate(`${sidebarItem(beta.id)}.click()`);
-  check('focus: the common header is there', await page.waitFor(`!!${header} && /2 abertos/.test(${header}.innerText)`));
-  const focusLine = await headerLine();
+  check('focus: the common header is there', await page.waitFor(`!!${header}`));
+  const focusBox = await headerBox();
   check('focus: no grid style picker', !(await page.evaluate(`!!${picker}`)));
   check('the header has no Correr/Parar', !(await page.evaluate(`!!${header}.querySelector('[data-app-run]')`)));
   check('focus: Beta (run + stop) shows Correr in the sidebar', await page.waitFor(`${phaseIs('idle')} && !!${button('start')}`));
@@ -90,7 +90,7 @@ try {
 
   await openProject(page, ALFA);
   await page.evaluate(`${sidebarItem(alfa.id)}.click()`);
-  check('Alfa (no skills): the sidebar has no control', await page.waitFor(`/1 abertos/.test(${header}.innerText) && !${control}`));
+  check('Alfa (no skills): the sidebar has no control', await page.waitFor(`!${control}`));
   const real = await page.api('GET', `/app-runs?path=${encodeURIComponent(ALFA)}`);
   check('… because the backend says missing-skills', real.body?.unavailableReason === 'missing-skills', JSON.stringify(real.body));
 
@@ -150,7 +150,7 @@ try {
   // ── Grid ──
   await page.evaluate(`localStorage.setItem('workflow-app.layout', 'grid'); window.dispatchEvent(new Event('workflow-app:layout'))`);
   check('grid: the grid is there', await page.waitFor(`!!document.querySelector('[data-terminal-grid]')`));
-  check('grid: the same header line as in focus', (await headerLine()) === focusLine, `${await headerLine()} vs ${focusLine}`);
+  check('grid: the bar keeps the place and height it has in focus', (await headerBox()) === focusBox, `${await headerBox()} vs ${focusBox}`);
   check('grid: the picker in the header, Correr/Parar still only in the sidebar', await page.evaluate(`!!${picker} && !!${control} && !${header}.querySelector('[data-app-run]')`));
 
   revealId = beta2.id;

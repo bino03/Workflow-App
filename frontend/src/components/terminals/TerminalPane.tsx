@@ -20,7 +20,7 @@ const labelSchema = z
 
 /** Monta de novo a cada vez que entra em edição (o pai troca-a por `renaming`) — o rascunho arranca sempre
  * do nome atual, sem precisar de um efeito a repor estado. */
-function RenameInput({ initialName, onFinish }: { initialName: string; onFinish: (label: string | null | undefined) => void }) {
+function RenameInput({ initialName, placeholder, onFinish }: { initialName: string; placeholder: string; onFinish: (label: string | null | undefined) => void }) {
   const [draft, setDraft] = useState(initialName);
   const [error, setError] = useState<string | null>(null);
 
@@ -30,7 +30,7 @@ function RenameInput({ initialName, onFinish }: { initialName: string; onFinish:
       setError(parsed.error.issues[0]?.message ?? 'Nome inválido.');
       return;
     }
-    // Vazio = voltar ao nome da pasta.
+    // Vazio = ficar sem nome (só o número).
     onFinish(parsed.data === '' ? null : parsed.data);
   };
 
@@ -43,7 +43,7 @@ function RenameInput({ initialName, onFinish }: { initialName: string; onFinish:
       status={error ? 'error' : undefined}
       title={error ?? undefined}
       aria-label="Nome do terminal"
-      placeholder="Nome da pasta"
+      placeholder={placeholder}
       onChange={(event) => {
         setDraft(event.target.value);
         setError(null);
@@ -124,9 +124,7 @@ function PaneButton(props: { label: string; disabled?: boolean; onClick: () => v
 
 type TerminalPaneProps = {
   terminal: TerminalInfo;
-  /** Nome mostrado (o rótulo, ou a pasta numerada — projects.ts). */
-  name: string;
-  /** O número do Alt+1…9 (a partir de 1), mostrado como `pane-N`. */
+  /** O número do Alt+1…9 (a partir de 1). Sem rótulo, é ele que identifica o terminal. */
   paneNumber: number;
   /** Ampliar / Voltar à grelha / Dividir / Juntar — o mesmo texto do menu de contexto. */
   viewAction: { label: string; disabled?: boolean };
@@ -160,7 +158,7 @@ type TerminalPaneProps = {
   enlarged?: boolean;
 };
 
-/** Um terminal no ecrã: cabeçalho denso de 26 px (proposta C do ADR 0036 — nome · `pane-N` · branch · ícone de estado (a activity do claude, senão o status) ·
+/** Um terminal no ecrã: cabeçalho denso de 26 px (proposta C do ADR 0036 — rótulo, só se o dono lhe deu um · N · branch · ícone de estado (a activity do claude, senão o status) ·
  * ampliar · fechar), o xterm.js, e o banner de terminado/parado. Os dois botões voltaram a 2026-11-21 (antes o
  * cabeçalho não tinha nenhum, 2026-09-29); o resto continua nos atalhos e no menu de contexto do cabeçalho. */
 export function TerminalPane(props: TerminalPaneProps) {
@@ -169,8 +167,7 @@ export function TerminalPane(props: TerminalPaneProps) {
   const compactHeader = tile && !enlarged;
   const meta = terminalStateMeta(terminal);
   const agents = runningAgents(terminal);
-  const { name } = props;
-  const paneMeta = terminal.branch ? `pane-${props.paneNumber} · ${terminal.branch}` : `pane-${props.paneNumber}`;
+  const paneMeta = terminal.branch ? `${props.paneNumber} · ${terminal.branch}` : `${props.paneNumber}`;
 
   return (
     <section
@@ -189,15 +186,19 @@ export function TerminalPane(props: TerminalPaneProps) {
       >
         <StateIcon icon={meta.icon} title={meta.label} slot />
         {renaming ? (
-          <RenameInput initialName={name} onFinish={props.onRenameEnd} />
+          <RenameInput initialName={terminal.label ?? ''} placeholder={`Terminal ${props.paneNumber}`} onFinish={props.onRenameEnd} />
         ) : (
-          <Tooltip title={terminal.cwd} mouseEnterDelay={0.4}>
-            <span className="font-semibold text-[12px] whitespace-nowrap">{name}</span>
-          </Tooltip>
+          terminal.label && (
+            <span className="font-semibold text-[12px] whitespace-nowrap" data-pane-label>
+              {terminal.label}
+            </span>
+          )
         )}
-        <span className="min-w-0 truncate font-mono text-[10.5px] text-text-3" data-pane-meta title={paneMeta}>
-          {paneMeta}
-        </span>
+        <Tooltip title={`Terminal ${paneMeta} · ${terminal.cwd}`} mouseEnterDelay={0.4}>
+          <span className="min-w-0 truncate font-mono text-[10.5px] text-text-3" data-pane-meta>
+            {paneMeta}
+          </span>
+        </Tooltip>
         <AccountTag accountId={terminal.accountId} className="tag-sm max-w-[120px]" />
         {agents.length > 0 && <AgentsBadge agents={agents} />}
         {terminal.remoteControl && (

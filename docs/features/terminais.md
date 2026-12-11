@@ -72,6 +72,10 @@ resumo.
   **Revisto 2026-11-21** (grelha densa do [[../adr/0036-moldura-tipo-ide-e-seletor-de-projeto|ADR 0036]], escolha do
   dono): voltam **dois** botões só ícone, Ampliar (ou Voltar/Dividir/Juntar) e ✕ Fechar; o cabeçalho passa a 26 px
   com `pane-N · branch`. Continua sem `.kbd`.
+  **Revisto 2026-12-11** (o dono: o nome do projeto repetia-se em todo o lado): o nome do projeto aparece **uma vez** — na
+  lateral, ou na barra dos Terminais com a lateral fechada. Um terminal sem rótulo é só `N · branch` no cabeçalho e
+  "Terminal N" na lateral e nos avisos (com o projeto entre parênteses, se não for o ativo); o rótulo, quando existe,
+  aparece nos dois. A barra perdeu "Terminais · N abertos" e as contagens.
 - **Menu de contexto** (pedido do dono, 2026-11-05): botão direito, ou Shift+F10, num terminal da lateral ou no cabeçalho
   dele. Renomear · Dividir/Ver lado a lado/Juntar (na grelha, Ampliar/Voltar à grelha) · Pré-visualizar · Fechar; num
   terminal parado ou terminado, também Reabrir e Continuar noutra conta. A área de texto fica de fora. Só ações que já
@@ -265,7 +269,7 @@ sessão acabada de abrir (sem pedidos) **não** tem `rate_limits` — tem `sessi
     AQUI", ações Renomear/Dividir/Fechar) + `TerminalView` + banner (terminado/parado → Reabrir).
   - `components/terminals/TerminalSidebar.tsx` — 288 px, **agrupada por projeto (pasta)** desde 2026-09-28 (§3):
     cabeçalho do projeto (nome da pasta, caminho no title, estrela de favorita, **+** que abre um terminal nessa
-    pasta) com os terminais por baixo. Por cima: kicker + "N abertos" (na barra dos Terminais, `TerminalsHeader.tsx`, desde 2026-11-22 antecedidos pelo **nome do projeto ativo** como botão que abre o seletor — fica à vista com a lateral fechada), **+ Novo terminal Alt+N** (drawer, para
+    pasta) com os terminais por baixo. Por cima: a barra dos Terminais (`TerminalsHeader.tsx`), com o **nome do projeto ativo** como botão que abre o seletor, só com a lateral fechada (2026-12-11), **+ Novo terminal Alt+N** (drawer, para
     uma pasta nova ou para retomar),
     contagens por estado, lista (nome, pasta mono, estado · detalhe, `Alt+n`), **Reabrir todos** quando há
     parados, e a quota em baixo.
@@ -294,7 +298,7 @@ O `activity` do claude (`working` / `needs-you` / `waiting` / `null`) vira um s�
 
 - **Cabeçalho do painel** (também o compacto do mosaico): só o ícone à esquerda, com o estado no tooltip — a tag
   "A correr"/"Terminado"/"Parado" saiu.
-- **Lista TERMINAIS da lateral**: o mesmo ícone; o `pane-N` fica. Um terminal **escondido** (fora de `visibleIds`: fora da
+- **Lista TERMINAIS da lateral**: o mesmo ícone; o número do `Alt+N` só aparece à direita quando há rótulo (2026-12-11). Um terminal **escondido** (fora de `visibleIds`: fora da
   grelha, ou o outro do foco dividido) que precisa de ti ou está à tua espera ganha fundo `--wfa-state-wait-subtle` e borda
   `--wfa-state-wait-border` (`data-attention`).
 - **O mais urgente por projeto** (`summarizeActivity`: precisa de ti > à tua espera > a trabalhar, tooltip "2 precisam de ti ·
@@ -316,7 +320,7 @@ releitura de 10 em 10 s. A UI mostra **só os `running`** (`runningAgents` em `t
 e é "muito resumida", em dois sítios:
 
 - **Selo "⑂ n" no cabeçalho do painel** (`AgentsBadge.tsx`; também no cabeçalho compacto do mosaico): um `<button class="tag tag-sm">`
-  depois de `pane-N · branch` e da conta, antes do RC. Com zero agentes a correr **não existe** (não ocupa espaço). Passar o rato,
+  depois de `N · branch` e da conta, antes do RC. Com zero agentes a correr **não existe** (não ocupa espaço). Passar o rato,
   clicar ou Enter abre um Popover do AntD ("Agentes a correr"); Esc fecha. Uma linha por agente: ícone `is-work` · descrição (ou o
   tipo, sem descrição) · tipo · modelo · duração. O tipo não se repete quando já é o título; um agente só com o tipo (descrição e
   modelo `null`) fica numa linha só com o tipo e a duração. Sem descrição nem tipo diz "Agente".

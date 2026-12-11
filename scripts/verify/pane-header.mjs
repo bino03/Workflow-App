@@ -46,9 +46,10 @@ try {
   const ha = await rect(header(a.id));
   check('pane header is 26 px', Math.round(ha.h) === 26, `${ha.h}`);
   const meta = await page.evaluate(`${pane(a.id)}.querySelector('[data-pane-meta]').textContent`);
-  check('pane-N · branch', meta === 'pane-1 · feat/grelha-densa', meta);
+  check('N · branch', meta === '1 · feat/grelha-densa', meta);
+  check('a labelled terminal shows its label', (await page.evaluate(`${pane(a.id)}.querySelector('[data-pane-label]')?.textContent`)) === 'Alfa um');
   const metaB = await page.evaluate(`${pane(b.id)}.querySelector('[data-pane-meta]').textContent`);
-  check('second pane is pane-2', metaB.startsWith('pane-2'), metaB);
+  check('second pane is 2', metaB.startsWith('2 · '), metaB);
   check('no state tag any more: the icon says it (a just-opened claude is "À tua espera", an empty diamond)', await page.evaluate(`(() => { const h = ${header(a.id)}; const i = h.querySelector('[data-state-icon]'); return !h.querySelector('.tag-run, .tag-stop') && !/A correr|À tua espera/.test(h.innerText) && !!i && i.title === 'À tua espera' && !!i.querySelector('.state-icon.is-idle'); })()`));
   const pa = await rect(pane(a.id));
   const pb = await rect(pane(b.id));
@@ -81,6 +82,27 @@ try {
   await page.waitFor(`!!${pane(a.id)} && ${pane(a.id)}.checkVisibility()`, 15000);
   const hf = await rect(header(a.id));
   check('focus mode: pane header is 26 px too', Math.round(hf.h) === 26, `${hf.h}`);
+
+  // Without a label: the header is only "N · branch", the sidebar says "Terminal N", and nobody repeats the project.
+  const c = await create(ALFA);
+  const item = (id) => `document.querySelector('[data-terminal-item="${id}"]')`;
+  await page.navigate(`${instance.base}/terminals`);
+  await page.waitFor(`!!${item(c.id)}`, 15000);
+  await page.evaluate(`${item(c.id)}.click()`);
+  await page.waitFor(`${pane(c.id)}.checkVisibility()`, 5000);
+  const bare = await page.evaluate(`${header(c.id)}.innerText.replace(/\\s+/g, ' ').trim()`);
+  check('no label: the header is only "2 · branch"', bare === '2 · feat/grelha-densa' && (await page.evaluate(`!${header(c.id)}.querySelector('[data-pane-label]')`)), bare);
+  const itemText = (id) => page.evaluate(`${item(id)}.innerText.replace(/\\s+/g, ' ').trim()`);
+  check('no label: the sidebar says "Terminal 2", once', (await itemText(c.id)) === 'Terminal 2', await itemText(c.id));
+  check('label: the sidebar says the label and the number', (await itemText(a.id)) === 'Alfa um 1', await itemText(a.id));
+  const renameInput = `${pane(c.id)}.querySelector('input[aria-label="Nome do terminal"]')`;
+  await page.key('KeyR', 'r', 1);
+  check('rename starts empty, with "Terminal 2" as the hint', (await page.waitFor(`!!${renameInput}`, 3000)) && (await page.evaluate(`${renameInput}.value === '' && ${renameInput}.placeholder === 'Terminal 2'`)));
+  await page.key('Enter', 'Enter');
+  await page.waitFor(`!${renameInput}`, 3000);
+  check('Enter on the empty field leaves it without a label', (await page.api('GET', '/terminals')).body.find((t) => t.id === c.id).label === null);
+  await page.evaluate(`${button(c.id, 'close')}.click()`);
+  check('the confirmation names it "Terminal 2"', await page.waitFor(`/Fechar Terminal 2\\?/.test(${dialog}?.innerText ?? '')`, 3000));
 
   check('no console errors', page.errors.filter((e) => !/40[49]|500/.test(e)).length === 0, page.errors.join(' | '));
 } catch (error) {

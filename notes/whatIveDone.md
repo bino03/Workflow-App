@@ -1454,3 +1454,13 @@ Guardar o verbatim importa: vários bullets são vagos, e o log preserva o que f
   - `backend/src/common/errors.ts`, `backend/src/telegram/botMessages.ts`, `frontend/src/errors/errorMessages.ts`;
   - `backend/test/{claudeTrust,terminalsService,creation.routes}.test.ts`, `backend/scripts/add-dir-trust-check.ts`, docs.
 - Item original: "Sempre que tento criar um novo projeto, dentro da minha aplicação aparece isto. […] Quero que me ajudes a corrigir isto para nunca mais acontecer isto." → "Automático"
+
+## 2026-12-11 — Terminais: o nome do projeto deixa de se repetir
+
+- Pedido direto do dono: o nome do projeto aparecia na lateral, na barra, no cabeçalho de cada terminal e em cada linha da lista. Agora aparece uma vez: na lateral, ou na barra dos Terminais quando a lateral está fechada (revê o "sempre visível" de 2026-11-22, que resolvia só o caso da lateral fechada).
+- A barra perdeu "Terminais · N abertos" e as contagens por estado. O cabeçalho do painel passa de `Nome pane-N · branch` a `N · branch`, com o rótulo antes só quando o dono deu um; o caminho fica no tooltip. Na lateral, sem rótulo é "Terminal N"; com rótulo, o número fica à direita.
+- Dois efeitos tratados: os avisos de um terminal de outro projeto dizem o projeto ("Terminal 1 (Beta) terminou"), e Renomear abre vazio num terminal sem rótulo, para o Enter não gravar "Terminal 1" como rótulo.
+- Em aberto: no foco dividido com a lateral aberta, a barra fica vazia (36 px). Ficou montada de propósito, para abrir/fechar a lateral não redimensionar os terminais; tirá-la é decisão do dono.
+- Testado: `tsc -b` e eslint limpos; 11 cenários em instâncias descartáveis, todos verdes (números em docs/commands.md), com casos novos no `pane-header` e no `header-project-name`. Quatro cenários falharam à primeira porque a instância de teste morreu ou não arrancou (sintoma já conhecido); passaram repetidos sem mudar a app. O aviso entre projetos foi provado com um script avulso.
+- Files: frontend/src/components/terminals/{TerminalsHeader,TerminalPane,TerminalSidebar}.tsx, frontend/src/components/terminals/projects.ts, frontend/src/pages/TerminalsPage.tsx, scripts/verify/{header-project-name,pane-header,session-state-icons,sidebar-proposta-c,app-run-ui}.mjs, docs/features/terminais.md, docs/commands.md, docs/skills/references/design/{cards,grid-styles,app-shell-and-auth}.md
+- Item original do ToDo: nenhum (pedido direto, 2026-12-11)

@@ -272,9 +272,12 @@ export function TerminalSidebar(props: TerminalSidebarProps) {
                     <StateIcon icon={meta.icon} title={meta.label} slot />
                     <span className="terminal-name flex-1 min-w-0 truncate">{names.get(terminal.id)}</span>
                     <AccountTag accountId={terminal.accountId} className="h-[18px] px-1.5 text-[11px] max-w-[90px]" />
-                    <span className={`flex-none font-mono text-[10.5px] ${running ? 'text-text-3' : 'text-[var(--wfa-state-stop)]'}`}>
-                      {running ? `pane-${index + 1}` : STATUS_META[terminal.status].label}
-                    </span>
+                    {/* O número só com rótulo: sem ele, o nome já é "Terminal N". */}
+                    {(!running || terminal.label) && (
+                      <span className={`flex-none font-mono text-[10.5px] ${running ? 'text-text-3' : 'text-[var(--wfa-state-stop)]'}`} data-terminal-item-meta>
+                        {running ? index + 1 : STATUS_META[terminal.status].label}
+                      </span>
+                    )}
                   </button>
                 </TerminalContextMenu>
                 {agents.length > 0 && <AgentSublines agents={agents} />}

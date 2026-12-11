@@ -62,7 +62,6 @@ async function load({ layout = 'focus', slots, map }) {
 const WAIT_SUBTLE = 'rgb(46, 30, 7)'; // --wfa-state-wait-subtle (#2E1E07), as the browser computes it
 const bg = (id) => page.evaluate(`getComputedStyle(${item(id)}).backgroundColor`);
 const chipsText = () => page.evaluate(`[...document.querySelectorAll('.filter-chip')].map((c) => c.textContent.trim() + ':' + c.querySelector('.state-icon').className.replace('state-icon ', '')).join('|')`);
-const headerCounts = () => page.evaluate(`document.querySelector('[data-terminals-header]').innerText.replace(/\\s+/g, ' ').replace(/ \\d×\\d$/, '').trim()`);
 const is = (got, cls, title) => !!got && got.cls === cls && got.title === title;
 const noTagInHeaders = `[...document.querySelectorAll('[data-pane-header]')].every((h) => !/A correr|Terminado|Parado|A trabalhar|Precisa de ti|À tua espera/.test(h.innerText.replace(/\\s+/g, ' ')) && !h.querySelector('.tag-run, .tag-stop, .tag-work, .tag-wait'))`;
 const navLink = (label) => `[...document.querySelectorAll('nav[aria-label="Navegação principal"] a')].find((a) => a.textContent.trim() === ${JSON.stringify(label)})`;
@@ -76,7 +75,7 @@ try {
   b1 = await create(BETA, 'Beta um');
   listed = (await page.api('GET', '/terminals')).body;
   check('the instance lists the 5 terminals', listed.length === 5, `activities from the real backend: ${listed.map((t) => t.activity).join(',')}`);
-  fakeStatus[a4.id] = 'exited'; // not running: the chips and the header counts stay by status
+  fakeStatus[a4.id] = 'exited'; // not running: the chips stay by status
   await page.send('Fetch.enable', { patterns: [{ urlPattern: '*/api/terminals', requestStage: 'Request' }] });
 
   // ── 1. Focus mode, activity null everywhere: the status fallback, nothing lit ──
@@ -87,7 +86,6 @@ try {
   check('the header tag is gone', await page.evaluate(noTagInHeaders));
   check('null: no highlight, no diamond, no project icon', await page.evaluate(`!document.querySelector('[data-attention]') && !${diamond} && !${projectButton}.querySelector('[data-state-icon]')`));
   const baseChips = await chipsText();
-  const baseCounts = await headerCounts();
   check('chips by status (a correr / terminados)', /3 a correr:is-run\|1 terminados:is-stop/.test(baseChips), baseChips);
   await page.evaluate(`${projectButton}.click()`);
   await page.waitFor(`!!document.querySelector('[data-switcher-project]')`);
@@ -108,7 +106,7 @@ try {
       is(await page.evaluate(sidebarIcon(a3.id)), 'is-idle', 'À tua espera') &&
       is(await page.evaluate(sidebarIcon(a4.id)), 'is-stop', 'Terminado'),
   );
-  check('sidebar keeps pane-N', await page.evaluate(`${item(a2.id)}.textContent.includes('pane-2') && ${item(a3.id)}.textContent.includes('pane-3')`));
+  check('sidebar keeps the number of a labelled terminal', await page.evaluate(`${item(a2.id)}.querySelector('[data-terminal-item-meta]').textContent === '2' && ${item(a3.id)}.querySelector('[data-terminal-item-meta]').textContent === '3'`));
   check('hidden + needs-you / waiting → wait-subtle background', (await bg(a2.id)) === WAIT_SUBTLE && (await bg(a3.id)) === WAIT_SUBTLE, `${await bg(a2.id)} ${await bg(a3.id)}`);
   check('the hidden highlight has the wait-border (inset ring)', await page.evaluate(`getComputedStyle(${item(a2.id)}).boxShadow.includes('rgb(120, 78, 13)')`));
   check('in view (A1) and the exited hidden one (A4) are not highlighted', (await bg(a1.id)) !== WAIT_SUBTLE && (await bg(a4.id)) !== WAIT_SUBTLE);
@@ -126,7 +124,7 @@ try {
   await page.key('Escape', 'Escape');
   check('nav diamond: solid, lit by the 2 hidden sessions, "working" not counted', await page.evaluate(`${diamond}?.dataset.terminalsAttention === 'needs-you' && ${diamondIs('is-wait', '1 precisa de ti · 1 à tua espera')}`));
   check('nav diamond sits next to "Terminais"', await page.evaluate(`${diamond}.closest('a').textContent.trim() === 'Terminais' && ${diamond}.closest('a').getAttribute('href') === '/terminals'`));
-  check('chips and header counts equal to the no-activity run', (await chipsText()) === baseChips && (await headerCounts()) === baseCounts, `${await chipsText()} // ${await headerCounts()}`);
+  check('chips equal to the no-activity run', (await chipsText()) === baseChips, await chipsText());
 
   // ── 3. The diamond: in view does not light it; another project / hidden / another page does ──
   await load({ map: { [a1.id]: 'needs-you' } });
@@ -158,7 +156,7 @@ try {
   );
   check('grid: only the hidden A3 is highlighted (A2 needs you but is in view)', (await bg(a3.id)) === WAIT_SUBTLE && (await bg(a2.id)) !== WAIT_SUBTLE);
   check('grid: the diamond is the empty one (only A3 is out of sight)', await page.evaluate(diamondIs('is-idle', '1 à tua espera')));
-  check('grid: chips and header counts unchanged', (await chipsText()) === baseChips && (await headerCounts()) === baseCounts, `${await chipsText()} // ${await headerCounts()}`);
+  check('grid: chips unchanged', (await chipsText()) === baseChips, await chipsText());
   await page.evaluate(`${pane(a1.id)}.querySelector('[data-pane-button="view"]').click()`);
   check('enlarging A1: only it is in view; the header keeps its icon', (await page.waitFor(`!${pane(a2.id)}.checkVisibility()`, 3000)) && is(await page.evaluate(headerIcon(a1.id)), 'is-work', 'A trabalhar'));
   check('enlarged A1: A2 and A3 are now out of sight → both lit, diamond solid with 2 counts', (await bg(a2.id)) === WAIT_SUBTLE && (await bg(a3.id)) === WAIT_SUBTLE && (await page.evaluate(diamondIs('is-wait', '1 precisa de ti · 1 à tua espera'))));

@@ -53,13 +53,12 @@ export function projectsWithTerminals(projects: Project[]): Project[] {
   return projects.filter((project) => project.terminals.length > 0);
 }
 
-/** O rótulo de cada terminal — senão o nome da pasta, numerado quando o projeto tem mais do que um. */
+/** O rótulo de cada terminal — senão "Terminal N" (N = o do Alt+N). O nome do projeto já está na lateral ou na barra. */
 export function displayNames(projects: Project[]): Map<string, string> {
   const names = new Map<string, string>();
   for (const project of projects) {
     project.terminals.forEach((terminal, index) => {
-      const fallback = project.terminals.length > 1 ? `${project.name} ${index + 1}` : project.name;
-      names.set(terminal.id, terminal.label ?? fallback);
+      names.set(terminal.id, terminal.label ?? `Terminal ${index + 1}`);
     });
   }
   return names;

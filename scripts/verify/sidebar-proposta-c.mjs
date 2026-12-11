@@ -65,7 +65,7 @@ try {
   check('it opens a terminal', await page.waitFor(`${terminalItems}.length === 1`, 10000));
   const row = await page.evaluate(`(() => { const r = ${terminalItems}[0]; return { h: r.getBoundingClientRect().height, text: r.innerText }; })()`);
   check('terminal row is one line of 26 px', Math.round(row.h) === 26, JSON.stringify(row));
-  check('row meta is pane-1', /pane-1/.test(row.text), row.text);
+  check('a row without a label is "Terminal 1", with no number repeated', row.text.trim() === 'Terminal 1', row.text);
 
   // Collapsing a group hides its rows.
   await page.evaluate(`${group('terminals')}.querySelector('button[aria-expanded]').click()`);
